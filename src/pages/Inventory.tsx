@@ -5,7 +5,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -28,14 +28,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Package, AlertTriangle, Loader2 } from 'lucide-react';
+import { Plus, Search, Package, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import EditMedicineDialog from '@/components/EditMedicineDialog';
+import DeleteMedicineDialog from '@/components/DeleteMedicineDialog';
 
 interface Medicine {
   id: string;
   name: string;
   batch_number: string;
+  barcode: string | null;
   category_id: string | null;
   quantity: number;
   purchase_price: number;
@@ -61,10 +70,18 @@ const Inventory = () => {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Edit/Delete states
+  const [editMedicine, setEditMedicine] = useState<Medicine | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [deleteMedicineId, setDeleteMedicineId] = useState<string | null>(null);
+  const [deleteMedicineName, setDeleteMedicineName] = useState('');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
   // Form state
   const [formData, setFormData] = useState({
     name: '',
     batch_number: '',
+    barcode: '',
     category_id: '',
     quantity: '',
     purchase_price: '',
@@ -108,6 +125,7 @@ const Inventory = () => {
     const { error } = await supabase.from('medicines').insert({
       name: formData.name,
       batch_number: formData.batch_number,
+      barcode: formData.barcode || null,
       category_id: formData.category_id || null,
       quantity: parseInt(formData.quantity),
       purchase_price: parseFloat(formData.purchase_price),
@@ -126,6 +144,7 @@ const Inventory = () => {
       setFormData({
         name: '',
         batch_number: '',
+        barcode: '',
         category_id: '',
         quantity: '',
         purchase_price: '',
@@ -155,10 +174,22 @@ const Inventory = () => {
     }
   };
 
+  const handleEditClick = (medicine: Medicine) => {
+    setEditMedicine(medicine);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDeleteClick = (medicine: Medicine) => {
+    setDeleteMedicineId(medicine.id);
+    setDeleteMedicineName(medicine.name);
+    setIsDeleteDialogOpen(true);
+  };
+
   const filteredMedicines = medicines.filter(
     (m) =>
       m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.batch_number.toLowerCase().includes(searchQuery.toLowerCase())
+      m.batch_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (m.barcode && m.barcode.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const isLowStock = (med: Medicine) => med.quantity <= med.low_stock_threshold;
@@ -243,6 +274,14 @@ const Inventory = () => {
                           onChange={(e) => setFormData({ ...formData, batch_number: e.target.value })}
                           placeholder="e.g., BATCH001"
                           required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Barcode</Label>
+                        <Input
+                          value={formData.barcode}
+                          onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                          placeholder="Scan or enter barcode"
                         />
                       </div>
                       <div className="space-y-2">
@@ -333,7 +372,7 @@ const Inventory = () => {
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search medicines..."
+            placeholder="Search by name, batch, or barcode..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10"
@@ -362,11 +401,13 @@ const Inventory = () => {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Batch</TableHead>
+                      <TableHead>Barcode</TableHead>
                       <TableHead>Category</TableHead>
                       <TableHead className="text-right">Qty</TableHead>
                       <TableHead className="text-right">Price (₹)</TableHead>
                       <TableHead>Expiry</TableHead>
                       <TableHead>Status</TableHead>
+                      {role === 'admin' && <TableHead className="text-right">Actions</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -374,6 +415,7 @@ const Inventory = () => {
                       <TableRow key={med.id}>
                         <TableCell className="font-medium">{med.name}</TableCell>
                         <TableCell className="text-muted-foreground">{med.batch_number}</TableCell>
+                        <TableCell className="text-muted-foreground">{med.barcode || '-'}</TableCell>
                         <TableCell>{med.categories?.name || '-'}</TableCell>
                         <TableCell className="text-right">{med.quantity}</TableCell>
                         <TableCell className="text-right">{Number(med.selling_price).toFixed(2)}</TableCell>
@@ -393,6 +435,30 @@ const Inventory = () => {
                             )}
                           </div>
                         </TableCell>
+                        {role === 'admin' && (
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEditClick(med)}>
+                                  <Pencil className="mr-2 h-4 w-4" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleDeleteClick(med)}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -402,6 +468,24 @@ const Inventory = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Edit Dialog */}
+      <EditMedicineDialog
+        medicine={editMedicine}
+        categories={categories}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+        onSuccess={fetchData}
+      />
+
+      {/* Delete Dialog */}
+      <DeleteMedicineDialog
+        medicineId={deleteMedicineId}
+        medicineName={deleteMedicineName}
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onSuccess={fetchData}
+      />
     </DashboardLayout>
   );
 };

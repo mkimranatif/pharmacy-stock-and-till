@@ -6,14 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2 } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import ReceiptDialog from '@/components/ReceiptDialog';
 
 interface Medicine {
   id: string;
   name: string;
   quantity: number;
   selling_price: number;
+  barcode: string | null;
 }
 
 interface CartItem {
@@ -21,21 +23,34 @@ interface CartItem {
   quantity: number;
 }
 
+interface ReceiptData {
+  saleId: string;
+  items: { name: string; quantity: number; unit_price: number; subtotal: number }[];
+  total: number;
+  date: Date;
+  cashier: string;
+}
+
 const POS = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
+  const [showReceipt, setShowReceipt] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const [barcodeMode, setBarcodeMode] = useState(false);
+  const [barcodeInput, setBarcodeInput] = useState('');
 
   useEffect(() => {
     const fetchMedicines = async () => {
       const { data } = await supabase
         .from('medicines')
-        .select('id, name, quantity, selling_price')
+        .select('id, name, quantity, selling_price, barcode')
         .gt('quantity', 0)
         .order('name');
       if (data) setMedicines(data);
@@ -45,7 +60,8 @@ const POS = () => {
   }, []);
 
   const filteredMedicines = medicines.filter((m) =>
-    m.name.toLowerCase().includes(searchQuery.toLowerCase())
+    m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (m.barcode && m.barcode.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const addToCart = (medicine: Medicine) => {
@@ -64,7 +80,21 @@ const POS = () => {
       setCart([...cart, { medicine, quantity: 1 }]);
     }
     setSearchQuery('');
+    setBarcodeInput('');
     searchInputRef.current?.focus();
+  };
+
+  const handleBarcodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const medicine = medicines.find((m) => m.barcode === barcodeInput.trim());
+    if (medicine) {
+      addToCart(medicine);
+      toast({ title: 'Added', description: `${medicine.name} added to cart.` });
+    } else {
+      toast({ title: 'Not Found', description: 'No medicine found with this barcode.', variant: 'destructive' });
+    }
+    setBarcodeInput('');
+    barcodeInputRef.current?.focus();
   };
 
   const updateQuantity = (medicineId: string, delta: number) => {
@@ -132,6 +162,21 @@ const POS = () => {
           .eq('id', item.medicine.id);
       }
 
+      // Prepare receipt data
+      setReceiptData({
+        saleId: sale.id,
+        items: cart.map((item) => ({
+          name: item.medicine.name,
+          quantity: item.quantity,
+          unit_price: Number(item.medicine.selling_price),
+          subtotal: item.quantity * Number(item.medicine.selling_price),
+        })),
+        total: totalAmount,
+        date: new Date(),
+        cashier: profile?.full_name || 'Staff',
+      });
+      setShowReceipt(true);
+
       toast({
         title: 'Sale Complete!',
         description: `Total: ₹${totalAmount.toFixed(2)}`,
@@ -141,7 +186,7 @@ const POS = () => {
       setCart([]);
       const { data } = await supabase
         .from('medicines')
-        .select('id, name, quantity, selling_price')
+        .select('id, name, quantity, selling_price, barcode')
         .gt('quantity', 0)
         .order('name');
       if (data) setMedicines(data);
@@ -157,28 +202,57 @@ const POS = () => {
       <div className="grid h-[calc(100vh-8rem)] gap-6 lg:grid-cols-3">
         {/* Medicine Search */}
         <div className="space-y-4 lg:col-span-2">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">
-              Point of Sale
-            </h1>
-            <p className="text-muted-foreground">Search and add medicines to cart</p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-foreground">
+                Point of Sale
+              </h1>
+              <p className="text-muted-foreground">Search and add medicines to cart</p>
+            </div>
+            <Button
+              variant={barcodeMode ? 'default' : 'outline'}
+              onClick={() => {
+                setBarcodeMode(!barcodeMode);
+                if (!barcodeMode) {
+                  setTimeout(() => barcodeInputRef.current?.focus(), 100);
+                }
+              }}
+            >
+              <Barcode className="mr-2 h-4 w-4" />
+              {barcodeMode ? 'Scanner Active' : 'Barcode Scanner'}
+            </Button>
           </div>
+
+          {/* Barcode Input */}
+          {barcodeMode && (
+            <form onSubmit={handleBarcodeSubmit} className="relative">
+              <Barcode className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+              <Input
+                ref={barcodeInputRef}
+                placeholder="Scan barcode or enter manually..."
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                className="pl-10 border-primary"
+                autoFocus
+              />
+            </form>
+          )}
 
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={searchInputRef}
-              placeholder="Search medicines..."
+              placeholder="Search medicines by name or barcode..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
-              autoFocus
+              autoFocus={!barcodeMode}
             />
           </div>
 
           {/* Medicine Grid */}
-          <div className="h-[calc(100%-8rem)] overflow-y-auto rounded-lg border border-border bg-card p-4">
+          <div className="h-[calc(100%-10rem)] overflow-y-auto rounded-lg border border-border bg-card p-4">
             {loading ? (
               <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -199,6 +273,12 @@ const POS = () => {
                     className="flex flex-col items-start rounded-lg border border-border bg-background p-4 text-left transition-all hover:border-primary hover:shadow-md"
                   >
                     <p className="font-medium text-foreground">{med.name}</p>
+                    {med.barcode && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        <Barcode className="inline h-3 w-3 mr-1" />
+                        {med.barcode}
+                      </p>
+                    )}
                     <div className="mt-2 flex w-full items-center justify-between">
                       <span className="text-lg font-bold text-primary">
                         ₹{Number(med.selling_price).toFixed(2)}
@@ -303,6 +383,19 @@ const POS = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Receipt Dialog */}
+      {receiptData && (
+        <ReceiptDialog
+          open={showReceipt}
+          onOpenChange={setShowReceipt}
+          saleId={receiptData.saleId}
+          items={receiptData.items}
+          total={receiptData.total}
+          date={receiptData.date}
+          cashier={receiptData.cashier}
+        />
+      )}
     </DashboardLayout>
   );
 };
