@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -17,7 +17,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Receipt, Eye, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Receipt, Eye, Loader2, Download, Printer, Calendar, TrendingUp, DollarSign, ShoppingBag } from 'lucide-react';
+import { format, startOfDay, endOfDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek } from 'date-fns';
+import { exportToCSV, exportSummaryToCSV } from '@/lib/exportUtils';
+import ReceiptDialog from '@/components/ReceiptDialog';
 
 interface Sale {
   id: string;
@@ -34,6 +39,10 @@ interface SaleItem {
   subtotal: number;
 }
 
+interface SaleWithItems extends Sale {
+  items: SaleItem[];
+}
+
 const Sales = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,23 +50,38 @@ const Sales = () => {
   const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
 
-  useEffect(() => {
-    const fetchSales = async () => {
-      const { data } = await supabase
-        .from('sales')
-        .select(`
-          id,
-          total_amount,
-          created_at,
-          profiles:user_id (full_name)
-        `)
-        .order('created_at', { ascending: false });
+  // Date filters
+  const [startDate, setStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [endDate, setEndDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
-      if (data) setSales(data as any);
-      setLoading(false);
-    };
+  // Receipt dialog
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [receiptSale, setReceiptSale] = useState<Sale | null>(null);
+
+  useEffect(() => {
     fetchSales();
-  }, []);
+  }, [startDate, endDate]);
+
+  const fetchSales = async () => {
+    setLoading(true);
+    const start = startOfDay(new Date(startDate));
+    const end = endOfDay(new Date(endDate));
+
+    const { data } = await supabase
+      .from('sales')
+      .select(`
+        id,
+        total_amount,
+        created_at,
+        profiles:user_id (full_name)
+      `)
+      .gte('created_at', start.toISOString())
+      .lte('created_at', end.toISOString())
+      .order('created_at', { ascending: false });
+
+    if (data) setSales(data as any);
+    setLoading(false);
+  };
 
   const viewSaleDetails = async (sale: Sale) => {
     setSelectedSale(sale);
@@ -70,18 +94,211 @@ const Sales = () => {
     setLoadingItems(false);
   };
 
+  const printReceipt = async (sale: Sale) => {
+    setLoadingItems(true);
+    const { data } = await supabase
+      .from('sale_items')
+      .select('*')
+      .eq('sale_id', sale.id);
+    if (data) {
+      setSaleItems(data);
+      setReceiptSale(sale);
+      setShowReceipt(true);
+    }
+    setLoadingItems(false);
+  };
+
+  // Quick date filters
+  const setToday = () => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    setStartDate(today);
+    setEndDate(today);
+  };
+
+  const setThisWeek = () => {
+    setStartDate(format(startOfWeek(new Date()), 'yyyy-MM-dd'));
+    setEndDate(format(endOfWeek(new Date()), 'yyyy-MM-dd'));
+  };
+
+  const setThisMonth = () => {
+    setStartDate(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+    setEndDate(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  };
+
+  // Summary calculations
+  const totalRevenue = sales.reduce((sum, s) => sum + Number(s.total_amount), 0);
+  const averageOrderValue = sales.length > 0 ? totalRevenue / sales.length : 0;
+
+  // Export functions
+  const handleExportDetailed = async () => {
+    const salesData: { id: string; date: string; cashier: string; total: number; items: { medicine: string; quantity: number; unit_price: number; subtotal: number }[] }[] = [];
+
+    for (const sale of sales) {
+      const { data } = await supabase
+        .from('sale_items')
+        .select('*')
+        .eq('sale_id', sale.id);
+
+      salesData.push({
+        id: sale.id,
+        date: sale.created_at,
+        cashier: sale.profiles?.full_name || 'Unknown',
+        total: Number(sale.total_amount),
+        items: data?.map((item) => ({
+          medicine: item.medicine_name,
+          quantity: item.quantity,
+          unit_price: Number(item.unit_price),
+          subtotal: Number(item.subtotal),
+        })) || [],
+      });
+    }
+
+    exportToCSV(salesData,
+      `sales-detailed-${startDate}-to-${endDate}`
+    );
+  };
+
+  const handleExportSummary = async () => {
+    // Fetch all items for product summary
+    const productMap: Record<string, { quantity: number; revenue: number }> = {};
+
+    for (const sale of sales) {
+      const { data } = await supabase
+        .from('sale_items')
+        .select('*')
+        .eq('sale_id', sale.id);
+
+      data?.forEach((item) => {
+        if (!productMap[item.medicine_name]) {
+          productMap[item.medicine_name] = { quantity: 0, revenue: 0 };
+        }
+        productMap[item.medicine_name].quantity += item.quantity;
+        productMap[item.medicine_name].revenue += Number(item.subtotal);
+      });
+    }
+
+    const topProducts = Object.entries(productMap)
+      .map(([name, data]) => ({ name, ...data }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10);
+
+    exportSummaryToCSV(
+      {
+        totalSales: sales.length,
+        totalRevenue,
+        averageOrderValue,
+        topProducts,
+      },
+      `${format(new Date(startDate), 'MMM d, yyyy')} - ${format(new Date(endDate), 'MMM d, yyyy')}`,
+      `sales-summary-${startDate}-to-${endDate}`
+    );
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-foreground lg:text-3xl">
-            Sales History
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            View all completed transactions
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-foreground lg:text-3xl">
+              Sales Report
+            </h1>
+            <p className="mt-1 text-muted-foreground">
+              View and analyze sales data
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleExportSummary}>
+              <Download className="mr-2 h-4 w-4" />
+              Summary
+            </Button>
+            <Button onClick={handleExportDetailed}>
+              <Download className="mr-2 h-4 w-4" />
+              Detailed Export
+            </Button>
+          </div>
         </div>
 
+        {/* Date Filters */}
+        <Card className="border-border/50">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Calendar className="h-4 w-4" />
+              Date Range
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-2">
+                <Label>From</Label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-[160px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>To</Label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-[160px]"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={setToday}>Today</Button>
+                <Button variant="outline" size="sm" onClick={setThisWeek}>This Week</Button>
+                <Button variant="outline" size="sm" onClick={setThisMonth}>This Month</Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Summary Cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card className="border-border/50">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-lg bg-primary/10 p-3">
+                  <ShoppingBag className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Sales</p>
+                  <p className="text-2xl font-bold text-foreground">{sales.length}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-lg bg-success/10 p-3">
+                  <DollarSign className="h-6 w-6 text-success" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Revenue</p>
+                  <p className="text-2xl font-bold text-foreground">₹{totalRevenue.toFixed(2)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-lg bg-info/10 p-3">
+                  <TrendingUp className="h-6 w-6 text-info" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Avg. Order Value</p>
+                  <p className="text-2xl font-bold text-foreground">₹{averageOrderValue.toFixed(2)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sales Table */}
         <Card className="border-border/50">
           <CardContent className="p-0">
             {loading ? (
@@ -91,9 +308,9 @@ const Sales = () => {
             ) : sales.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Receipt className="mb-4 h-12 w-12 text-muted-foreground/50" />
-                <p className="text-lg font-medium text-foreground">No sales yet</p>
+                <p className="text-lg font-medium text-foreground">No sales found</p>
                 <p className="text-muted-foreground">
-                  Sales will appear here after checkout
+                  Try adjusting your date range
                 </p>
               </div>
             ) : (
@@ -101,6 +318,7 @@ const Sales = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Receipt #</TableHead>
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Cashier</TableHead>
                       <TableHead className="text-right">Amount (₹)</TableHead>
@@ -110,6 +328,9 @@ const Sales = () => {
                   <TableBody>
                     {sales.map((sale) => (
                       <TableRow key={sale.id}>
+                        <TableCell className="font-mono text-sm">
+                          {sale.id.slice(0, 8).toUpperCase()}
+                        </TableCell>
                         <TableCell>
                           {new Date(sale.created_at).toLocaleString()}
                         </TableCell>
@@ -118,14 +339,23 @@ const Sales = () => {
                           ₹{Number(sale.total_amount).toFixed(2)}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => viewSaleDetails(sale)}
-                          >
-                            <Eye className="mr-2 h-4 w-4" />
-                            View
-                          </Button>
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => viewSaleDetails(sale)}
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => printReceipt(sale)}
+                            >
+                              <Printer className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -185,6 +415,24 @@ const Sales = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Receipt Dialog */}
+        {receiptSale && (
+          <ReceiptDialog
+            open={showReceipt}
+            onOpenChange={setShowReceipt}
+            saleId={receiptSale.id}
+            items={saleItems.map((item) => ({
+              name: item.medicine_name,
+              quantity: item.quantity,
+              unit_price: Number(item.unit_price),
+              subtotal: Number(item.subtotal),
+            }))}
+            total={Number(receiptSale.total_amount)}
+            date={new Date(receiptSale.created_at)}
+            cashier={receiptSale.profiles?.full_name}
+          />
+        )}
       </div>
     </DashboardLayout>
   );
