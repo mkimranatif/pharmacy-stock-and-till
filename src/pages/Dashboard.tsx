@@ -3,77 +3,131 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, AlertTriangle, ShoppingCart, TrendingUp } from 'lucide-react';
+import { Package, AlertTriangle, ShoppingCart, TrendingUp, XCircle, Calendar } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { format, subDays } from 'date-fns';
 
 interface DashboardStats {
-  totalMedicines: number;
-  lowStockCount: number;
-  todaySales: number;
-  todayRevenue: number;
+  stockMedicines: number;
+  totalSales: number;
+  stockOutCount: number;
+  expiredCount: number;
 }
 
-interface LowStockMedicine {
-  id: string;
-  name: string;
-  quantity: number;
-  low_stock_threshold: number;
+interface TodayStats {
+  todayInvoices: number;
+  soldAmount: number;
+  receivedAmount: number;
+  todayPurchases: number;
+  purchaseAmount: number;
+  paidAmount: number;
+}
+
+interface ChartData {
+  date: string;
+  sales: number;
+  purchases: number;
 }
 
 const Dashboard = () => {
-  const { profile, role } = useAuth();
+  const { profile } = useAuth();
   const [stats, setStats] = useState<DashboardStats>({
-    totalMedicines: 0,
-    lowStockCount: 0,
-    todaySales: 0,
-    todayRevenue: 0,
+    stockMedicines: 0,
+    totalSales: 0,
+    stockOutCount: 0,
+    expiredCount: 0,
   });
-  const [lowStockItems, setLowStockItems] = useState<LowStockMedicine[]>([]);
+  const [todayStats, setTodayStats] = useState<TodayStats>({
+    todayInvoices: 0,
+    soldAmount: 0,
+    receivedAmount: 0,
+    todayPurchases: 0,
+    purchaseAmount: 0,
+    paidAmount: 0,
+  });
+  const [stockOutItems, setStockOutItems] = useState<string[]>([]);
+  const [recentStockIn, setRecentStockIn] = useState<string[]>([]);
+  const [chartData, setChartData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        // Fetch total medicines
-        const { count: totalMedicines } = await supabase
-          .from('medicines')
-          .select('*', { count: 'exact', head: true });
-
-        // Fetch low stock medicines
-        const { data: lowStock, count: lowStockCount } = await supabase
-          .from('medicines')
-          .select('id, name, quantity, low_stock_threshold', { count: 'exact' })
-          .filter('quantity', 'lte', supabase.rpc ? 'low_stock_threshold' : 10);
-
-        // For low stock, we need a different approach since we can't compare columns directly
-        const { data: allMedicines } = await supabase
-          .from('medicines')
-          .select('id, name, quantity, low_stock_threshold');
-
-        const lowStockMedicines = allMedicines?.filter(
-          (m) => m.quantity <= m.low_stock_threshold
-        ) || [];
-
-        // Fetch today's sales
         const today = new Date().toISOString().split('T')[0];
-        const { data: todaySalesData, count: todaySales } = await supabase
+
+        // Fetch medicines for stock stats
+        const { data: medicines } = await supabase.from('medicines').select('*');
+        
+        const stockMedicines = medicines?.filter((m) => m.quantity > 0).length || 0;
+        const stockOutCount = medicines?.filter((m) => m.quantity === 0).length || 0;
+        const expiredCount = medicines?.filter((m) => new Date(m.expiry_date) < new Date()).length || 0;
+        const stockOutItems = medicines?.filter((m) => m.quantity === 0).map((m) => m.name).slice(0, 5) || [];
+        
+        // Recent stock (medicines with quantity > 0)
+        const recentStock = medicines?.filter((m) => m.quantity > 0).slice(0, 5).map((m) => m.name) || [];
+
+        // Today's sales
+        const { data: todaySales } = await supabase
           .from('sales')
-          .select('total_amount', { count: 'exact' })
+          .select('total_amount')
           .gte('created_at', `${today}T00:00:00`)
           .lte('created_at', `${today}T23:59:59`);
 
-        const todayRevenue = todaySalesData?.reduce(
-          (sum, sale) => sum + Number(sale.total_amount),
-          0
-        ) || 0;
+        const todayInvoices = todaySales?.length || 0;
+        const soldAmount = todaySales?.reduce((sum, s) => sum + Number(s.total_amount), 0) || 0;
 
-        setStats({
-          totalMedicines: totalMedicines || 0,
-          lowStockCount: lowStockMedicines.length,
-          todaySales: todaySales || 0,
-          todayRevenue,
+        // Total sales (all time)
+        const { data: allSales } = await supabase.from('sales').select('total_amount');
+        const totalSales = allSales?.reduce((sum, s) => sum + Number(s.total_amount), 0) || 0;
+
+        // Today's purchases
+        const { data: todayPurchases } = await supabase
+          .from('purchases')
+          .select('total_amount, paid_amount')
+          .gte('purchase_date', `${today}T00:00:00`)
+          .lte('purchase_date', `${today}T23:59:59`);
+
+        const todayPurchaseCount = todayPurchases?.length || 0;
+        const purchaseAmount = todayPurchases?.reduce((sum, p) => sum + Number(p.total_amount), 0) || 0;
+        const paidAmount = todayPurchases?.reduce((sum, p) => sum + Number(p.paid_amount), 0) || 0;
+
+        // Chart data - last 7 days
+        const chartData: ChartData[] = [];
+        for (let i = 6; i >= 0; i--) {
+          const date = subDays(new Date(), i);
+          const dateStr = format(date, 'yyyy-MM-dd');
+          
+          const { data: daySales } = await supabase
+            .from('sales')
+            .select('total_amount')
+            .gte('created_at', `${dateStr}T00:00:00`)
+            .lte('created_at', `${dateStr}T23:59:59`);
+
+          const { data: dayPurchases } = await supabase
+            .from('purchases')
+            .select('total_amount')
+            .gte('purchase_date', `${dateStr}T00:00:00`)
+            .lte('purchase_date', `${dateStr}T23:59:59`);
+
+          chartData.push({
+            date: format(date, 'MMM dd'),
+            sales: daySales?.reduce((sum, s) => sum + Number(s.total_amount), 0) || 0,
+            purchases: dayPurchases?.reduce((sum, p) => sum + Number(p.total_amount), 0) || 0,
+          });
+        }
+
+        setStats({ stockMedicines, totalSales, stockOutCount, expiredCount });
+        setTodayStats({
+          todayInvoices,
+          soldAmount,
+          receivedAmount: soldAmount,
+          todayPurchases: todayPurchaseCount,
+          purchaseAmount,
+          paidAmount,
         });
-
-        setLowStockItems(lowStockMedicines.slice(0, 5));
+        setStockOutItems(stockOutItems);
+        setRecentStockIn(recentStock);
+        setChartData(chartData);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
       } finally {
@@ -84,41 +138,16 @@ const Dashboard = () => {
     fetchDashboardData();
   }, []);
 
-  const statCards = [
-    {
-      title: 'Total Medicines',
-      value: stats.totalMedicines,
-      icon: Package,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-    },
-    {
-      title: 'Low Stock Items',
-      value: stats.lowStockCount,
-      icon: AlertTriangle,
-      color: 'text-warning',
-      bgColor: 'bg-warning/10',
-    },
-    {
-      title: "Today's Sales",
-      value: stats.todaySales,
-      icon: ShoppingCart,
-      color: 'text-success',
-      bgColor: 'bg-success/10',
-    },
-    {
-      title: "Today's Revenue",
-      value: `₹${stats.todayRevenue.toFixed(2)}`,
-      icon: TrendingUp,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-    },
+  const kpiCards = [
+    { title: 'Stock Medicine', value: stats.stockMedicines, icon: Package, color: 'bg-accent text-accent-foreground' },
+    { title: 'Total Sales', value: `₹${stats.totalSales.toFixed(2)}`, icon: TrendingUp, color: 'bg-accent text-accent-foreground' },
+    { title: 'Stock Out', value: stats.stockOutCount, icon: XCircle, color: 'bg-accent text-accent-foreground' },
+    { title: 'Expired Medicines', value: stats.expiredCount, icon: AlertTriangle, color: 'bg-accent text-accent-foreground' },
   ];
 
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
-        {/* Welcome */}
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground lg:text-3xl">
             Welcome back, {profile?.full_name?.split(' ')[0] || 'User'}!
@@ -128,18 +157,18 @@ const Dashboard = () => {
           </p>
         </div>
 
-        {/* Stats Grid */}
+        {/* KPI Cards - Orange themed */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCards.map((stat) => (
-            <Card key={stat.title} className="border-border/50">
+          {kpiCards.map((card) => (
+            <Card key={card.title} className="border-accent/30 bg-accent/10">
               <CardContent className="flex items-center gap-4 p-6">
-                <div className={`rounded-lg p-3 ${stat.bgColor}`}>
-                  <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                <div className={`rounded-lg p-3 ${card.color}`}>
+                  <card.icon className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">{stat.title}</p>
+                  <p className="text-sm text-muted-foreground">{card.title}</p>
                   <p className="font-display text-2xl font-bold text-foreground">
-                    {loading ? '...' : stat.value}
+                    {loading ? '...' : card.value}
                   </p>
                 </div>
               </CardContent>
@@ -147,56 +176,101 @@ const Dashboard = () => {
           ))}
         </div>
 
-        {/* Low Stock Alert */}
-        {lowStockItems.length > 0 && (
-          <Card className="border-warning/30 bg-warning/5">
+        {/* Daily Tracking Tables */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          {/* Today's Sell */}
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-warning">
-                <AlertTriangle className="h-5 w-5" />
-                Low Stock Alert
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <ShoppingCart className="h-5 w-5 text-primary" />
+                Today's Sell
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {lowStockItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-lg bg-background p-3"
-                  >
-                    <span className="font-medium text-foreground">{item.name}</span>
-                    <span className="text-sm text-destructive">
-                      {item.quantity} left (min: {item.low_stock_threshold})
-                    </span>
-                  </div>
-                ))}
+            <CardContent className="space-y-3">
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Today Invoice</span>
+                <span className="font-medium">{todayStats.todayInvoices}</span>
+              </div>
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Sold Amount</span>
+                <span className="font-medium">₹{todayStats.soldAmount.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Received Amount</span>
+                <span className="font-medium text-success">₹{todayStats.receivedAmount.toFixed(2)}</span>
               </div>
             </CardContent>
           </Card>
-        )}
 
-        {/* Quick Actions */}
-        <Card className="border-border/50">
+          {/* Today's Purchase */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Package className="h-5 w-5 text-primary" />
+                Today's Purchase
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Today Purchase</span>
+                <span className="font-medium">{todayStats.todayPurchases}</span>
+              </div>
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Purchase Amount</span>
+                <span className="font-medium">₹{todayStats.purchaseAmount.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Paid Amount</span>
+                <span className="font-medium text-destructive">₹{todayStats.paidAmount.toFixed(2)}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stock Out / Recent Stock In */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <XCircle className="h-5 w-5 text-destructive" />
+                Stock Out
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {stockOutItems.length === 0 ? (
+                <p className="text-center text-success py-4">All Medicines Are In Stock</p>
+              ) : (
+                <ul className="space-y-2">
+                  {stockOutItems.map((item, i) => (
+                    <li key={i} className="text-sm text-muted-foreground border-b pb-2 last:border-0">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Charts */}
+        <Card>
           <CardHeader>
-            <CardTitle className="font-display">Quick Actions</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-primary" />
+              Purchases & Sales (Last 7 Days)
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <a
-                href="/pos"
-                className="flex items-center gap-3 rounded-lg border border-border p-4 transition-colors hover:bg-secondary"
-              >
-                <ShoppingCart className="h-5 w-5 text-primary" />
-                <span className="font-medium">New Sale</span>
-              </a>
-              {role === 'admin' && (
-                <a
-                  href="/inventory"
-                  className="flex items-center gap-3 rounded-lg border border-border p-4 transition-colors hover:bg-secondary"
-                >
-                  <Package className="h-5 w-5 text-primary" />
-                  <span className="font-medium">Add Medicine</span>
-                </a>
-              )}
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="sales" stroke="hsl(168, 76%, 36%)" strokeWidth={2} name="Sales" />
+                  <Line type="monotone" dataKey="purchases" stroke="hsl(38, 92%, 50%)" strokeWidth={2} name="Purchases" />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
