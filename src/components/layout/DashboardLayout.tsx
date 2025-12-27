@@ -1,7 +1,15 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 import {
   LayoutDashboard,
   Package,
@@ -17,8 +25,18 @@ import {
   Settings,
   ShoppingBag,
   Boxes,
+  Bell,
+  AlertTriangle,
+  XCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+interface Notification {
+  id: string;
+  type: 'low_stock' | 'expired' | 'expiring_soon';
+  message: string;
+  medicineName: string;
+}
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -29,6 +47,62 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      const { data: medicines } = await supabase.from('medicines').select('id, name, quantity, low_stock_threshold, expiry_date');
+      
+      if (medicines) {
+        const notifs: Notification[] = [];
+        const today = new Date();
+        const thirtyDaysFromNow = new Date();
+        thirtyDaysFromNow.setDate(today.getDate() + 30);
+
+        medicines.forEach((med) => {
+          // Low stock alerts
+          if (med.quantity <= med.low_stock_threshold && med.quantity > 0) {
+            notifs.push({
+              id: `low_${med.id}`,
+              type: 'low_stock',
+              message: `Low stock: ${med.quantity} units remaining`,
+              medicineName: med.name,
+            });
+          }
+          // Stock out alerts
+          if (med.quantity === 0) {
+            notifs.push({
+              id: `out_${med.id}`,
+              type: 'low_stock',
+              message: 'Out of stock',
+              medicineName: med.name,
+            });
+          }
+          // Expired alerts
+          const expiryDate = new Date(med.expiry_date);
+          if (expiryDate < today) {
+            notifs.push({
+              id: `expired_${med.id}`,
+              type: 'expired',
+              message: 'Expired',
+              medicineName: med.name,
+            });
+          } else if (expiryDate <= thirtyDaysFromNow) {
+            notifs.push({
+              id: `expiring_${med.id}`,
+              type: 'expiring_soon',
+              message: `Expires on ${expiryDate.toLocaleDateString()}`,
+              medicineName: med.name,
+            });
+          }
+        });
+
+        setNotifications(notifs);
+      }
+    };
+
+    fetchNotifications();
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -146,6 +220,61 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
             <Menu className="h-5 w-5" />
           </Button>
           <div className="flex-1" />
+          
+          {/* Settings Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate('/systems')}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <Settings className="h-5 w-5" />
+          </Button>
+
+          {/* Notifications */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="h-5 w-5" />
+                {notifications.length > 0 && (
+                  <Badge 
+                    variant="destructive" 
+                    className="absolute -right-1 -top-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
+                  >
+                    {notifications.length > 9 ? '9+' : notifications.length}
+                  </Badge>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="p-4 text-center text-muted-foreground">
+                  No notifications
+                </div>
+              ) : (
+                notifications.slice(0, 10).map((notif) => (
+                  <DropdownMenuItem key={notif.id} className="flex items-start gap-3 p-3">
+                    {notif.type === 'expired' ? (
+                      <XCircle className="h-5 w-5 text-destructive mt-0.5" />
+                    ) : notif.type === 'expiring_soon' ? (
+                      <AlertTriangle className="h-5 w-5 text-warning mt-0.5" />
+                    ) : (
+                      <Package className="h-5 w-5 text-accent mt-0.5" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{notif.medicineName}</p>
+                      <p className="text-sm text-muted-foreground">{notif.message}</p>
+                    </div>
+                  </DropdownMenuItem>
+                ))
+              )}
+              {notifications.length > 10 && (
+                <div className="p-2 text-center text-sm text-muted-foreground border-t">
+                  +{notifications.length - 10} more notifications
+                </div>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
