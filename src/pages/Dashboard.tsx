@@ -3,9 +3,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Package, AlertTriangle, ShoppingCart, TrendingUp, XCircle, Calendar } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { format, subDays } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 
 interface DashboardStats {
   stockMedicines: number;
@@ -31,6 +33,7 @@ interface ChartData {
 
 const Dashboard = () => {
   const { profile } = useAuth();
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
     stockMedicines: 0,
     totalSales: 0,
@@ -148,13 +151,23 @@ const Dashboard = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-foreground lg:text-3xl">
-            Welcome back, {profile?.full_name?.split(' ')[0] || 'User'}!
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Here's what's happening at your pharmacy today.
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-foreground lg:text-3xl">
+              Welcome back, {profile?.full_name?.split(' ')[0] || 'User'}!
+            </h1>
+            <p className="mt-1 text-muted-foreground">
+              Here's what's happening at your pharmacy today.
+            </p>
+          </div>
+          <Button 
+            size="lg"
+            onClick={() => navigate('/pos')}
+            className="gap-2"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            Point of Sale
+          </Button>
         </div>
 
         {/* KPI Cards - Orange themed */}
