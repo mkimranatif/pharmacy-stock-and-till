@@ -18,6 +18,16 @@ import Purchases from "./pages/Purchases";
 import Medicines from "./pages/Medicines";
 import MedicineStock from "./pages/MedicineStock";
 import Systems from "./pages/Systems";
+import CustomerReturns from "./pages/CustomerReturns";
+import PurchaseReturns from "./pages/PurchaseReturns";
+import Expenses from "./pages/Expenses";
+import OnlineOrders from "./pages/OnlineOrders";
+import DrugInteractions from "./pages/DrugInteractions";
+import NarcoticsLog from "./pages/NarcoticsLog";
+import LoyaltyProgram from "./pages/LoyaltyProgram";
+import RefillReminders from "./pages/RefillReminders";
+import Analytics from "./pages/Analytics";
+import ProfitLoss from "./pages/ProfitLoss";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +53,16 @@ const App = () => (
             <Route path="/medicines" element={<ProtectedRoute><Medicines /></ProtectedRoute>} />
             <Route path="/medicine-stock" element={<ProtectedRoute><MedicineStock /></ProtectedRoute>} />
             <Route path="/systems" element={<ProtectedRoute><Systems /></ProtectedRoute>} />
+            <Route path="/customer-returns" element={<ProtectedRoute><CustomerReturns /></ProtectedRoute>} />
+            <Route path="/purchase-returns" element={<ProtectedRoute><PurchaseReturns /></ProtectedRoute>} />
+            <Route path="/expenses" element={<ProtectedRoute requiredRole="admin"><Expenses /></ProtectedRoute>} />
+            <Route path="/online-orders" element={<ProtectedRoute><OnlineOrders /></ProtectedRoute>} />
+            <Route path="/drug-interactions" element={<ProtectedRoute><DrugInteractions /></ProtectedRoute>} />
+            <Route path="/narcotics-log" element={<ProtectedRoute><NarcoticsLog /></ProtectedRoute>} />
+            <Route path="/loyalty" element={<ProtectedRoute><LoyaltyProgram /></ProtectedRoute>} />
+            <Route path="/refill-reminders" element={<ProtectedRoute><RefillReminders /></ProtectedRoute>} />
+            <Route path="/analytics" element={<ProtectedRoute requiredRole="admin"><Analytics /></ProtectedRoute>} />
+            <Route path="/profit-loss" element={<ProtectedRoute requiredRole="admin"><ProfitLoss /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
