@@ -174,6 +174,7 @@ const Purchases = () => {
           .from('medicines')
           .update({ quantity: medicine.quantity + item.quantity })
           .eq('id', item.medicine_id);
+      }
     }
 
     toast.success('Purchase created successfully');
