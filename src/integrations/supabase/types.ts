@@ -32,6 +32,57 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_returns: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          id: string
+          reason: string | null
+          return_date: string
+          sale_id: string | null
+          status: string
+          total_refund: number
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          reason?: string | null
+          return_date?: string
+          sale_id?: string | null
+          status?: string
+          total_refund?: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          reason?: string | null
+          return_date?: string
+          sale_id?: string | null
+          status?: string
+          total_refund?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_returns_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_returns_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -61,6 +112,148 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      drug_interactions: {
+        Row: {
+          created_at: string
+          description: string
+          drug1_name: string
+          drug2_name: string
+          id: string
+          recommendation: string | null
+          severity: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          drug1_name: string
+          drug2_name: string
+          id?: string
+          recommendation?: string | null
+          severity?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          drug1_name?: string
+          drug2_name?: string
+          id?: string
+          recommendation?: string | null
+          severity?: string
+        }
+        Relationships: []
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          description: string | null
+          expense_date: string
+          id: string
+          payment_method: string | null
+          reference_number: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          description?: string | null
+          expense_date?: string
+          id?: string
+          payment_method?: string | null
+          reference_number?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          expense_date?: string
+          id?: string
+          payment_method?: string | null
+          reference_number?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      loyalty_points: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          points: number
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          points?: number
+          tier?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          points?: number
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_points_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_transactions: {
+        Row: {
+          created_at: string
+          customer_id: string
+          description: string | null
+          id: string
+          points: number
+          reference_id: string | null
+          transaction_type: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          description?: string | null
+          id?: string
+          points: number
+          reference_id?: string | null
+          transaction_type: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          description?: string | null
+          id?: string
+          points?: number
+          reference_id?: string | null
+          transaction_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_transactions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       manufacturers: {
         Row: {
@@ -158,6 +351,169 @@ export type Database = {
           },
         ]
       }
+      narcotics_log: {
+        Row: {
+          balance_after: number
+          created_at: string
+          id: string
+          medicine_id: string | null
+          medicine_name: string
+          notes: string | null
+          patient_name: string | null
+          prescriber_name: string | null
+          prescription_number: string | null
+          quantity: number
+          transaction_type: string
+          user_id: string | null
+          witness_name: string | null
+        }
+        Insert: {
+          balance_after: number
+          created_at?: string
+          id?: string
+          medicine_id?: string | null
+          medicine_name: string
+          notes?: string | null
+          patient_name?: string | null
+          prescriber_name?: string | null
+          prescription_number?: string | null
+          quantity: number
+          transaction_type: string
+          user_id?: string | null
+          witness_name?: string | null
+        }
+        Update: {
+          balance_after?: number
+          created_at?: string
+          id?: string
+          medicine_id?: string | null
+          medicine_name?: string
+          notes?: string | null
+          patient_name?: string | null
+          prescriber_name?: string | null
+          prescription_number?: string | null
+          quantity?: number
+          transaction_type?: string
+          user_id?: string | null
+          witness_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "narcotics_log_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      online_order_items: {
+        Row: {
+          id: string
+          medicine_id: string | null
+          medicine_name: string
+          order_id: string
+          quantity: number
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name: string
+          order_id: string
+          quantity: number
+          subtotal: number
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name?: string
+          order_id?: string
+          quantity?: number
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_order_items_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "online_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "online_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      online_orders: {
+        Row: {
+          created_at: string
+          customer_address: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string
+          customer_phone: string | null
+          delivery_date: string | null
+          id: string
+          notes: string | null
+          order_number: string
+          payment_status: string
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_address?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          delivery_date?: string | null
+          id?: string
+          notes?: string | null
+          order_number: string
+          payment_status?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_address?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          delivery_date?: string | null
+          id?: string
+          notes?: string | null
+          order_number?: string
+          payment_status?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -227,6 +583,102 @@ export type Database = {
           },
         ]
       }
+      purchase_return_items: {
+        Row: {
+          id: string
+          medicine_id: string | null
+          medicine_name: string
+          quantity: number
+          return_id: string
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name: string
+          quantity: number
+          return_id: string
+          subtotal: number
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name?: string
+          quantity?: number
+          return_id?: string
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_return_items_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_return_items_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_returns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_returns: {
+        Row: {
+          created_at: string
+          id: string
+          purchase_id: string | null
+          reason: string | null
+          return_date: string
+          status: string
+          total_amount: number
+          user_id: string | null
+          vendor_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          purchase_id?: string | null
+          reason?: string | null
+          return_date?: string
+          status?: string
+          total_amount?: number
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          purchase_id?: string | null
+          reason?: string | null
+          return_date?: string
+          status?: string
+          total_amount?: number
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_returns_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_returns_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchases: {
         Row: {
           created_at: string
@@ -267,6 +719,105 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      refill_reminders: {
+        Row: {
+          created_at: string
+          customer_id: string
+          days_supply: number
+          id: string
+          last_purchase_date: string
+          medicine_id: string | null
+          medicine_name: string
+          reminder_date: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          days_supply: number
+          id?: string
+          last_purchase_date: string
+          medicine_id?: string | null
+          medicine_name: string
+          reminder_date: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          days_supply?: number
+          id?: string
+          last_purchase_date?: string
+          medicine_id?: string | null
+          medicine_name?: string
+          reminder_date?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refill_reminders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refill_reminders_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      return_items: {
+        Row: {
+          id: string
+          medicine_id: string | null
+          medicine_name: string
+          quantity: number
+          return_id: string
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name: string
+          quantity: number
+          return_id: string
+          subtotal: number
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          medicine_id?: string | null
+          medicine_name?: string
+          quantity?: number
+          return_id?: string
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "return_items_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_items_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: false
+            referencedRelation: "customer_returns"
             referencedColumns: ["id"]
           },
         ]

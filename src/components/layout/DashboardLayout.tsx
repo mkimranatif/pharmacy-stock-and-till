@@ -28,6 +28,14 @@ import {
   Bell,
   AlertTriangle,
   XCircle,
+  RotateCcw,
+  Globe,
+  DollarSign,
+  Shield,
+  Lock,
+  Gift,
+  TrendingUp,
+  FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -111,23 +119,31 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   const navigation = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { name: 'Online Orders', href: '/online-orders', icon: Globe },
+    { name: 'Point of Sale', href: '/pos', icon: ShoppingCart },
     { name: 'Customers', href: '/customers', icon: UserCircle },
+    { name: 'Loyalty Program', href: '/loyalty', icon: Gift },
     { name: 'Medicine Stock', href: '/medicine-stock', icon: Boxes },
-    { name: 'Systems', href: '/systems', icon: Settings },
-    { name: 'Manufacturers', href: '/manufacturers', icon: Factory },
-    { name: 'Vendors', href: '/vendors', icon: Truck },
     { name: 'Medicines', href: '/medicines', icon: Pill },
+    { name: 'Drug Interactions', href: '/drug-interactions', icon: Shield },
+    { name: 'Narcotics Log', href: '/narcotics-log', icon: Lock },
     { name: 'Purchases', href: '/purchases', icon: ShoppingBag },
+    { name: 'Purchase Returns', href: '/purchase-returns', icon: RotateCcw },
     { name: 'Sales', href: '/sales', icon: Receipt },
+    { name: 'Customer Returns', href: '/customer-returns', icon: RotateCcw },
+    { name: 'Refill Reminders', href: '/refill-reminders', icon: Bell },
     ...(role === 'admin'
       ? [
+          { name: 'Expenses', href: '/expenses', icon: DollarSign },
+          { name: 'Profit & Loss', href: '/profit-loss', icon: FileText },
+          { name: 'Analytics', href: '/analytics', icon: TrendingUp },
           { name: 'Inventory', href: '/inventory', icon: Package },
-          { name: 'Point of Sale', href: '/pos', icon: ShoppingCart },
+          { name: 'Manufacturers', href: '/manufacturers', icon: Factory },
+          { name: 'Vendors', href: '/vendors', icon: Truck },
           { name: 'Users', href: '/users', icon: Users },
+          { name: 'Settings', href: '/systems', icon: Settings },
         ]
-      : [
-          { name: 'Point of Sale', href: '/pos', icon: ShoppingCart },
-        ]),
+      : []),
   ];
 
   return (
