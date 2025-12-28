@@ -899,6 +899,84 @@ export type Database = {
           },
         ]
       }
+      sms_settings: {
+        Row: {
+          api_key: string | null
+          created_at: string
+          enabled: boolean | null
+          id: string
+          low_stock_sms: boolean | null
+          order_confirmation_sms: boolean | null
+          provider: string
+          refill_reminder_sms: boolean | null
+          sender_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          api_key?: string | null
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          low_stock_sms?: boolean | null
+          order_confirmation_sms?: boolean | null
+          provider?: string
+          refill_reminder_sms?: boolean | null
+          sender_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string | null
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          low_stock_sms?: boolean | null
+          order_confirmation_sms?: boolean | null
+          provider?: string
+          refill_reminder_sms?: boolean | null
+          sender_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      staff_shifts: {
+        Row: {
+          break_minutes: number | null
+          created_at: string
+          end_time: string
+          id: string
+          notes: string | null
+          shift_date: string
+          start_time: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          break_minutes?: number | null
+          created_at?: string
+          end_time: string
+          id?: string
+          notes?: string | null
+          shift_date: string
+          start_time: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          break_minutes?: number | null
+          created_at?: string
+          end_time?: string
+          id?: string
+          notes?: string | null
+          shift_date?: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

@@ -281,7 +281,11 @@ const LoyaltyProgram = () => {
                 ) : filteredData.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                      No loyalty members found
+                      <div className="space-y-2">
+                        <p>No loyalty members enrolled</p>
+                        <p className="text-xs">Enroll customers to earn points on purchases.</p>
+                        <p className="text-xs">Tiers: Bronze (0+) → Silver (500+) → Gold (1000+) → Platinum (2500+)</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

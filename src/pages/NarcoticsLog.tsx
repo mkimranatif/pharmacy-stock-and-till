@@ -317,7 +317,11 @@ const NarcoticsLog = () => {
                 ) : filteredEntries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      No entries found
+                      <div className="space-y-2">
+                        <p>No controlled substance entries</p>
+                        <p className="text-xs">All dispensed, received, or destroyed narcotics will appear here.</p>
+                        <p className="text-xs">Examples: Morphine, Codeine, Diazepam, etc.</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

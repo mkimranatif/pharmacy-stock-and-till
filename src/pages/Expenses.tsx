@@ -289,7 +289,11 @@ const Expenses = () => {
                 ) : expenses.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                      No expenses found for this period
+                      <div className="space-y-2">
+                        <p>No expenses recorded this month</p>
+                        <p className="text-xs">Track rent, utilities, salaries, and other operating costs here.</p>
+                        <p className="text-xs">Example: Electricity ₹5,000, Staff Salary ₹25,000</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
