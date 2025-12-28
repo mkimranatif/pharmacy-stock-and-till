@@ -341,7 +341,11 @@ const RefillReminders = () => {
                 ) : reminders.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      No reminders found
+                      <div className="space-y-2">
+                        <p>No refill reminders set up</p>
+                        <p className="text-xs">Create reminders for customers on regular medications.</p>
+                        <p className="text-xs">Example: 30-day supply of BP medicine → reminder on Day 28</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

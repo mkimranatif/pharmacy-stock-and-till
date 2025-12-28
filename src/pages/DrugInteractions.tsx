@@ -327,7 +327,11 @@ const DrugInteractions = () => {
                 ) : filteredInteractions.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      No interactions found
+                      <div className="space-y-2">
+                        <p>No interactions in database</p>
+                        <p className="text-xs">Try adding common interactions like:</p>
+                        <p className="text-xs">Warfarin + Aspirin (Major), Metformin + Alcohol (Moderate)</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

@@ -3,6 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Table,
   TableBody,
@@ -18,8 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Users as UsersIcon, Loader2 } from 'lucide-react';
+import { Users as UsersIcon, Loader2, Edit, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface UserWithRole {
@@ -35,6 +44,9 @@ const Users = () => {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
+  const [editName, setEditName] = useState('');
 
   const fetchUsers = async () => {
     try {
@@ -91,6 +103,33 @@ const Users = () => {
     }
   };
 
+  const openEditDialog = (user: UserWithRole) => {
+    setEditingUser(user);
+    setEditName(user.full_name);
+    setEditDialogOpen(true);
+  };
+
+  const handleUpdateName = async () => {
+    if (!editingUser || !editName.trim()) {
+      toast({ title: 'Error', description: 'Name cannot be empty.', variant: 'destructive' });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ full_name: editName.trim() })
+      .eq('id', editingUser.id);
+
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Success', description: 'User updated successfully.' });
+      setEditDialogOpen(false);
+      setEditingUser(null);
+      fetchUsers();
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
@@ -122,6 +161,7 @@ const Users = () => {
                       <TableHead>Name</TableHead>
                       <TableHead>Joined</TableHead>
                       <TableHead>Role</TableHead>
+                      <TableHead>Change Role</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -167,6 +207,15 @@ const Users = () => {
                             <span className="text-sm text-muted-foreground">—</span>
                           )}
                         </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEditDialog(user)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -175,6 +224,28 @@ const Users = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Edit User Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit User</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Full Name</Label>
+                <Input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Enter full name"
+                />
+              </div>
+              <Button onClick={handleUpdateName} className="w-full">
+                Save Changes
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

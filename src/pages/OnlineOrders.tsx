@@ -235,7 +235,11 @@ const OnlineOrders = () => {
                 ) : filteredOrders.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      No orders found
+                      <div className="space-y-2">
+                        <p>No online orders yet</p>
+                        <p className="text-xs">Orders from your website will appear here.</p>
+                        <p className="text-xs">Track status: Pending → Confirmed → Packed → Delivered</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
