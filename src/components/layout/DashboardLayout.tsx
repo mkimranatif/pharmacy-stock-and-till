@@ -146,7 +146,6 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
           { name: 'Vendors', href: '/vendors', icon: Truck },
           { name: 'Users', href: '/users', icon: Users },
           { name: 'Staff Management', href: '/staff', icon: CalendarDays },
-          { name: 'SMS Settings', href: '/sms-settings', icon: MessageSquare },
           { name: 'Settings', href: '/systems', icon: Settings },
         ]
       : []),
