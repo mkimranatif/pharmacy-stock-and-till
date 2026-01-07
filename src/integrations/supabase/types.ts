@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_drawer_sessions: {
+        Row: {
+          closed_at: string | null
+          closing_balance: number | null
+          discrepancy: number | null
+          expected_balance: number | null
+          id: string
+          notes: string | null
+          opened_at: string
+          opening_balance: number
+          shift_date: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          closed_at?: string | null
+          closing_balance?: number | null
+          discrepancy?: number | null
+          expected_balance?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opening_balance?: number
+          shift_date?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          closing_balance?: number | null
+          discrepancy?: number | null
+          expected_balance?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opening_balance?: number
+          shift_date?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -29,6 +71,39 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_id: string
+          id: string
+          notes: string | null
+          sale_id: string | null
+          transaction_type: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_id: string
+          id?: string
+          notes?: string | null
+          sale_id?: string | null
+          transaction_type?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_id?: string
+          id?: string
+          notes?: string | null
+          sale_id?: string | null
+          transaction_type?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -87,6 +162,7 @@ export type Database = {
         Row: {
           address: string | null
           created_at: string
+          due_balance: number | null
           email: string | null
           id: string
           name: string
@@ -96,6 +172,7 @@ export type Database = {
         Insert: {
           address?: string | null
           created_at?: string
+          due_balance?: number | null
           email?: string | null
           id?: string
           name: string
@@ -105,6 +182,7 @@ export type Database = {
         Update: {
           address?: string | null
           created_at?: string
+          due_balance?: number | null
           email?: string | null
           id?: string
           name?: string
@@ -179,6 +257,45 @@ export type Database = {
           reference_number?: string | null
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      inventory_forecasts: {
+        Row: {
+          avg_daily_sales: number | null
+          created_at: string
+          current_quantity: number
+          forecast_date: string
+          id: string
+          medicine_id: string
+          medicine_name: string
+          predicted_stockout_date: string | null
+          recommended_reorder_qty: number | null
+          seasonal_factor: number | null
+        }
+        Insert: {
+          avg_daily_sales?: number | null
+          created_at?: string
+          current_quantity?: number
+          forecast_date?: string
+          id?: string
+          medicine_id: string
+          medicine_name: string
+          predicted_stockout_date?: string | null
+          recommended_reorder_qty?: number | null
+          seasonal_factor?: number | null
+        }
+        Update: {
+          avg_daily_sales?: number | null
+          created_at?: string
+          current_quantity?: number
+          forecast_date?: string
+          id?: string
+          medicine_id?: string
+          medicine_name?: string
+          predicted_stockout_date?: string | null
+          recommended_reorder_qty?: number | null
+          seasonal_factor?: number | null
         }
         Relationships: []
       }
@@ -824,6 +941,7 @@ export type Database = {
       }
       sale_items: {
         Row: {
+          dosage_instructions: string | null
           id: string
           medicine_id: string | null
           medicine_name: string
@@ -833,6 +951,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          dosage_instructions?: string | null
           id?: string
           medicine_id?: string | null
           medicine_name: string
@@ -842,6 +961,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          dosage_instructions?: string | null
           id?: string
           medicine_id?: string | null
           medicine_name?: string
@@ -869,23 +989,38 @@ export type Database = {
       }
       sales: {
         Row: {
+          amount_paid: number | null
+          change_given: number | null
           created_at: string
           customer_id: string | null
           id: string
+          is_credit_sale: boolean | null
+          notes: string | null
+          payment_method: string | null
           total_amount: number
           user_id: string | null
         }
         Insert: {
+          amount_paid?: number | null
+          change_given?: number | null
           created_at?: string
           customer_id?: string | null
           id?: string
+          is_credit_sale?: boolean | null
+          notes?: string | null
+          payment_method?: string | null
           total_amount: number
           user_id?: string | null
         }
         Update: {
+          amount_paid?: number | null
+          change_given?: number | null
           created_at?: string
           customer_id?: string | null
           id?: string
+          is_credit_sale?: boolean | null
+          notes?: string | null
+          payment_method?: string | null
           total_amount?: number
           user_id?: string | null
         }
@@ -1031,6 +1166,54 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_settings: {
+        Row: {
+          api_key: string | null
+          business_phone: string | null
+          created_at: string
+          enabled: boolean | null
+          id: string
+          order_update_template: string | null
+          order_updates: boolean | null
+          promotional_messages: boolean | null
+          refill_reminder_template: string | null
+          refill_reminders: boolean | null
+          updated_at: string
+          webhook_url: string | null
+          welcome_message: string | null
+        }
+        Insert: {
+          api_key?: string | null
+          business_phone?: string | null
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          order_update_template?: string | null
+          order_updates?: boolean | null
+          promotional_messages?: boolean | null
+          refill_reminder_template?: string | null
+          refill_reminders?: boolean | null
+          updated_at?: string
+          webhook_url?: string | null
+          welcome_message?: string | null
+        }
+        Update: {
+          api_key?: string | null
+          business_phone?: string | null
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          order_update_template?: string | null
+          order_updates?: boolean | null
+          promotional_messages?: boolean | null
+          refill_reminder_template?: string | null
+          refill_reminders?: boolean | null
+          updated_at?: string
+          webhook_url?: string | null
+          welcome_message?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1047,10 +1230,24 @@ export type Database = {
         }
         Returns: boolean
       }
-      process_sale: {
-        Args: { p_items: Json; p_total_amount: number; p_user_id: string }
-        Returns: string
-      }
+      process_sale:
+        | {
+            Args: { p_items: Json; p_total_amount: number; p_user_id: string }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_amount_paid?: number
+              p_customer_id?: string
+              p_is_credit_sale?: boolean
+              p_items: Json
+              p_notes?: string
+              p_payment_method?: string
+              p_total_amount: number
+              p_user_id: string
+            }
+            Returns: string
+          }
     }
     Enums: {
       app_role: "admin" | "pharmacist"
