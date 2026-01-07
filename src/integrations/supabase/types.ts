@@ -1047,6 +1047,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      process_sale: {
+        Args: { p_items: Json; p_total_amount: number; p_user_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "pharmacist"
