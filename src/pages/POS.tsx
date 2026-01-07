@@ -6,9 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import ReceiptDialog from '@/components/ReceiptDialog';
+import CustomerSelectDialog from '@/components/CustomerSelectDialog';
+import PaymentDialog from '@/components/PaymentDialog';
+import POSActionsDialog from '@/components/POSActionsDialog';
+import CashDrawerDialog from '@/components/CashDrawerDialog';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Medicine {
   id: string;
@@ -21,14 +25,24 @@ interface Medicine {
 interface CartItem {
   medicine: Medicine;
   quantity: number;
+  dosage_instructions: string;
+}
+
+interface Customer {
+  id: string;
+  name: string;
+  phone: string | null;
+  due_balance: number | null;
 }
 
 interface ReceiptData {
   saleId: string;
-  items: { name: string; quantity: number; unit_price: number; subtotal: number }[];
+  items: { name: string; quantity: number; unit_price: number; subtotal: number; dosage_instructions?: string }[];
   total: number;
   date: Date;
   cashier: string;
+  customerPhone?: string;
+  customerName?: string;
 }
 
 const POS = () => {
@@ -40,24 +54,46 @@ const POS = () => {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
-  const [showReceipt, setShowReceipt] = useState(false);
+  const [showActions, setShowActions] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const [barcodeMode, setBarcodeMode] = useState(false);
   const [barcodeInput, setBarcodeInput] = useState('');
+  
+  // New state for enhanced POS
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [showCustomerDialog, setShowCustomerDialog] = useState(false);
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [showCashDrawer, setShowCashDrawer] = useState(false);
+  const [cashDrawerMode, setCashDrawerMode] = useState<'open' | 'close'>('open');
+  const [hasOpenDrawer, setHasOpenDrawer] = useState(false);
 
   useEffect(() => {
-    const fetchMedicines = async () => {
-      const { data } = await supabase
-        .from('medicines')
-        .select('id, name, quantity, selling_price, barcode')
-        .gt('quantity', 0)
-        .order('name');
-      if (data) setMedicines(data);
-      setLoading(false);
-    };
     fetchMedicines();
-  }, []);
+    checkCashDrawer();
+  }, [user]);
+
+  const fetchMedicines = async () => {
+    const { data } = await supabase
+      .from('medicines')
+      .select('id, name, quantity, selling_price, barcode')
+      .gt('quantity', 0)
+      .order('name');
+    if (data) setMedicines(data);
+    setLoading(false);
+  };
+
+  const checkCashDrawer = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('cash_drawer_sessions')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('status', 'open')
+      .limit(1)
+      .maybeSingle();
+    setHasOpenDrawer(!!data);
+  };
 
   const filteredMedicines = medicines.filter((m) =>
     m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -77,7 +113,7 @@ const POS = () => {
           : item
       ));
     } else {
-      setCart([...cart, { medicine, quantity: 1 }]);
+      setCart([...cart, { medicine, quantity: 1, dosage_instructions: '' }]);
     }
     setSearchQuery('');
     setBarcodeInput('');
@@ -110,6 +146,14 @@ const POS = () => {
     }));
   };
 
+  const updateDosage = (medicineId: string, dosage: string) => {
+    setCart(cart.map((item) =>
+      item.medicine.id === medicineId
+        ? { ...item, dosage_instructions: dosage }
+        : item
+    ));
+  };
+
   const removeFromCart = (medicineId: string) => {
     setCart(cart.filter((item) => item.medicine.id !== medicineId));
   };
@@ -119,12 +163,21 @@ const POS = () => {
     0
   );
 
-  const handleCheckout = async () => {
+  const handleCheckout = () => {
     if (cart.length === 0) {
       toast({ title: 'Empty Cart', description: 'Add items before checkout.', variant: 'destructive' });
       return;
     }
+    setShowPaymentDialog(true);
+  };
 
+  const processPayment = async (paymentData: {
+    paymentMethod: string;
+    amountPaid: number;
+    isCreditSale: boolean;
+    notes: string;
+  }) => {
+    setShowPaymentDialog(false);
     setIsProcessing(true);
 
     try {
@@ -135,6 +188,7 @@ const POS = () => {
         quantity: item.quantity,
         unit_price: item.medicine.selling_price,
         subtotal: item.quantity * Number(item.medicine.selling_price),
+        dosage_instructions: item.dosage_instructions,
       }));
 
       // Use atomic database function to prevent race conditions
@@ -143,6 +197,11 @@ const POS = () => {
           p_user_id: user?.id,
           p_items: items,
           p_total_amount: totalAmount,
+          p_payment_method: paymentData.paymentMethod,
+          p_amount_paid: paymentData.amountPaid,
+          p_is_credit_sale: paymentData.isCreditSale,
+          p_customer_id: selectedCustomer?.id || null,
+          p_notes: paymentData.notes || null,
         });
 
       if (saleError) throw saleError;
@@ -155,12 +214,15 @@ const POS = () => {
           quantity: item.quantity,
           unit_price: Number(item.medicine.selling_price),
           subtotal: item.quantity * Number(item.medicine.selling_price),
+          dosage_instructions: item.dosage_instructions,
         })),
         total: totalAmount,
         date: new Date(),
         cashier: profile?.full_name || 'Staff',
+        customerPhone: selectedCustomer?.phone || undefined,
+        customerName: selectedCustomer?.name || undefined,
       });
-      setShowReceipt(true);
+      setShowActions(true);
 
       toast({
         title: 'Sale Complete!',
@@ -169,12 +231,8 @@ const POS = () => {
 
       // Clear cart and refresh medicines
       setCart([]);
-      const { data } = await supabase
-        .from('medicines')
-        .select('id, name, quantity, selling_price, barcode')
-        .gt('quantity', 0)
-        .order('name');
-      if (data) setMedicines(data);
+      setSelectedCustomer(null);
+      fetchMedicines();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
@@ -194,18 +252,32 @@ const POS = () => {
               </h1>
               <p className="text-muted-foreground">Search and add medicines to cart</p>
             </div>
-            <Button
-              variant={barcodeMode ? 'default' : 'outline'}
-              onClick={() => {
-                setBarcodeMode(!barcodeMode);
-                if (!barcodeMode) {
-                  setTimeout(() => barcodeInputRef.current?.focus(), 100);
-                }
-              }}
-            >
-              <Barcode className="mr-2 h-4 w-4" />
-              {barcodeMode ? 'Scanner Active' : 'Barcode Scanner'}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCashDrawerMode(hasOpenDrawer ? 'close' : 'open');
+                  setShowCashDrawer(true);
+                }}
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                {hasOpenDrawer ? 'Close Drawer' : 'Open Drawer'}
+              </Button>
+              <Button
+                variant={barcodeMode ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setBarcodeMode(!barcodeMode);
+                  if (!barcodeMode) {
+                    setTimeout(() => barcodeInputRef.current?.focus(), 100);
+                  }
+                }}
+              >
+                <Barcode className="mr-2 h-4 w-4" />
+                {barcodeMode ? 'Scanner Active' : 'Barcode'}
+              </Button>
+            </div>
           </div>
 
           {/* Barcode Input */}
@@ -300,52 +372,81 @@ const POS = () => {
                   {cart.map((item) => (
                     <div
                       key={item.medicine.id}
-                      className="flex items-center gap-3 rounded-lg border border-border bg-background p-3"
+                      className="rounded-lg border border-border bg-background p-3 space-y-2"
                     >
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate font-medium text-foreground">
-                          {item.medicine.name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          ₹{Number(item.medicine.selling_price).toFixed(2)} × {item.quantity}
-                        </p>
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="truncate font-medium text-foreground">
+                            {item.medicine.name}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            ₹{Number(item.medicine.selling_price).toFixed(2)} × {item.quantity}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => updateQuantity(item.medicine.id, -1)}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-6 text-center text-sm font-medium">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => updateQuantity(item.medicine.id, 1)}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            onClick={() => removeFromCart(item.medicine.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => updateQuantity(item.medicine.id, -1)}
-                        >
-                          <Minus className="h-3 w-3" />
-                        </Button>
-                        <span className="w-8 text-center font-medium">{item.quantity}</span>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => updateQuantity(item.medicine.id, 1)}
-                        >
-                          <Plus className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={() => removeFromCart(item.medicine.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      {/* Dosage Instructions */}
+                      <Input
+                        placeholder="Dosage: e.g. 1+0+1, After meal..."
+                        value={item.dosage_instructions}
+                        onChange={(e) => updateDosage(item.medicine.id, e.target.value)}
+                        className="h-8 text-xs"
+                      />
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Checkout */}
-            <div className="border-t border-border p-4">
-              <div className="mb-4 flex items-center justify-between">
+            {/* Customer & Checkout */}
+            <div className="border-t border-border p-4 space-y-3">
+              {/* Customer Selection */}
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={() => setShowCustomerDialog(true)}
+              >
+                {selectedCustomer ? (
+                  <span className="truncate">
+                    👤 {selectedCustomer.name}
+                    {(selectedCustomer.due_balance ?? 0) > 0 && (
+                      <span className="ml-2 text-xs text-amber-600">
+                        (₹{Number(selectedCustomer.due_balance).toFixed(0)} due)
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">Select Customer (Optional)</span>
+                )}
+              </Button>
+
+              <div className="flex items-center justify-between">
                 <span className="text-lg font-medium text-foreground">Total</span>
                 <span className="font-display text-2xl font-bold text-primary">
                   ₹{totalAmount.toFixed(2)}
@@ -360,27 +461,54 @@ const POS = () => {
                 {isProcessing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
-                  <Receipt className="mr-2 h-4 w-4" />
+                  <DollarSign className="mr-2 h-4 w-4" />
                 )}
-                Complete Sale
+                Checkout
               </Button>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Receipt Dialog */}
+      {/* Dialogs */}
+      <CustomerSelectDialog
+        open={showCustomerDialog}
+        onOpenChange={setShowCustomerDialog}
+        onSelect={setSelectedCustomer}
+      />
+
+      <PaymentDialog
+        open={showPaymentDialog}
+        onOpenChange={setShowPaymentDialog}
+        totalAmount={totalAmount}
+        customer={selectedCustomer}
+        onConfirm={processPayment}
+        onSelectCustomer={() => {
+          setShowPaymentDialog(false);
+          setShowCustomerDialog(true);
+        }}
+      />
+
       {receiptData && (
-        <ReceiptDialog
-          open={showReceipt}
-          onOpenChange={setShowReceipt}
+        <POSActionsDialog
+          open={showActions}
+          onOpenChange={setShowActions}
           saleId={receiptData.saleId}
           items={receiptData.items}
           total={receiptData.total}
           date={receiptData.date}
           cashier={receiptData.cashier}
+          customerPhone={receiptData.customerPhone}
+          customerName={receiptData.customerName}
         />
       )}
+
+      <CashDrawerDialog
+        open={showCashDrawer}
+        onOpenChange={setShowCashDrawer}
+        mode={cashDrawerMode}
+        onComplete={() => checkCashDrawer()}
+      />
     </DashboardLayout>
   );
 };
