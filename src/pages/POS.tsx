@@ -128,21 +128,8 @@ const POS = () => {
     setIsProcessing(true);
 
     try {
-      // Create sale record
-      const { data: sale, error: saleError } = await supabase
-        .from('sales')
-        .insert({
-          user_id: user?.id,
-          total_amount: totalAmount,
-        })
-        .select()
-        .single();
-
-      if (saleError) throw saleError;
-
-      // Create sale items
-      const saleItems = cart.map((item) => ({
-        sale_id: sale.id,
+      // Prepare items for atomic processing
+      const items = cart.map((item) => ({
         medicine_id: item.medicine.id,
         medicine_name: item.medicine.name,
         quantity: item.quantity,
@@ -150,21 +137,19 @@ const POS = () => {
         subtotal: item.quantity * Number(item.medicine.selling_price),
       }));
 
-      const { error: itemsError } = await supabase.from('sale_items').insert(saleItems);
-      if (itemsError) throw itemsError;
+      // Use atomic database function to prevent race conditions
+      const { data: saleId, error: saleError } = await supabase
+        .rpc('process_sale', {
+          p_user_id: user?.id,
+          p_items: items,
+          p_total_amount: totalAmount,
+        });
 
-      // Update medicine quantities
-      for (const item of cart) {
-        const newQty = item.medicine.quantity - item.quantity;
-        await supabase
-          .from('medicines')
-          .update({ quantity: newQty })
-          .eq('id', item.medicine.id);
-      }
+      if (saleError) throw saleError;
 
       // Prepare receipt data
       setReceiptData({
-        saleId: sale.id,
+        saleId: saleId,
         items: cart.map((item) => ({
           name: item.medicine.name,
           quantity: item.quantity,

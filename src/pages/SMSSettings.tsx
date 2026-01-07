@@ -182,11 +182,17 @@ const SMSSettings = () => {
                 <Label>API Key</Label>
                 <Input
                   type="password"
-                  value={settings.api_key}
-                  onChange={(e) => setSettings({ ...settings, api_key: e.target.value })}
+                  value={settings.api_key ? '••••••••' : ''}
+                  onChange={(e) => {
+                    // Only update if user is actually typing a new key (not viewing masked value)
+                    if (e.target.value !== '••••••••') {
+                      setSettings({ ...settings, api_key: e.target.value });
+                    }
+                  }}
                   placeholder="Enter your API key"
                   disabled={role !== 'admin'}
                 />
+                <p className="text-xs text-muted-foreground">API keys are securely stored and only visible to admins</p>
               </div>
 
               <div className="space-y-2">
