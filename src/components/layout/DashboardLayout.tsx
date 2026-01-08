@@ -126,6 +126,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { name: 'Online Orders', href: '/online-orders', icon: Globe },
     { name: 'Point of Sale', href: '/pos', icon: ShoppingCart },
     { name: 'Customers', href: '/customers', icon: UserCircle },
+    { name: 'Customer Dues', href: '/customer-dues', icon: DollarSign },
     { name: 'Loyalty Program', href: '/loyalty', icon: Gift },
     { name: 'Medicine Stock', href: '/medicine-stock', icon: Boxes },
     { name: 'Medicines', href: '/medicines', icon: Pill },
@@ -138,9 +139,11 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { name: 'Refill Reminders', href: '/refill-reminders', icon: Bell },
     ...(role === 'admin'
       ? [
+          { name: 'Cash Drawer', href: '/cash-drawer', icon: Printer },
           { name: 'Expenses', href: '/expenses', icon: DollarSign },
           { name: 'Profit & Loss', href: '/profit-loss', icon: FileText },
           { name: 'Analytics', href: '/analytics', icon: TrendingUp },
+          { name: 'Inventory Forecast', href: '/inventory-forecast', icon: Barcode },
           { name: 'Inventory', href: '/inventory', icon: Package },
           { name: 'Manufacturers', href: '/manufacturers', icon: Factory },
           { name: 'Vendors', href: '/vendors', icon: Truck },
