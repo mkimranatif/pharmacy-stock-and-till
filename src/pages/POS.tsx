@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CustomerSelectDialog from '@/components/CustomerSelectDialog';
 import PaymentDialog from '@/components/PaymentDialog';
 import POSActionsDialog from '@/components/POSActionsDialog';
 import CashDrawerDialog from '@/components/CashDrawerDialog';
-import { Textarea } from '@/components/ui/textarea';
 
 interface Medicine {
   id: string;
@@ -45,6 +45,15 @@ interface ReceiptData {
   customerName?: string;
 }
 
+interface DrugInteraction {
+  id: string;
+  drug1_name: string;
+  drug2_name: string;
+  severity: string;
+  description: string;
+  recommendation: string | null;
+}
+
 const POS = () => {
   const { user, profile } = useAuth();
   const { toast } = useToast();
@@ -67,11 +76,21 @@ const POS = () => {
   const [showCashDrawer, setShowCashDrawer] = useState(false);
   const [cashDrawerMode, setCashDrawerMode] = useState<'open' | 'close'>('open');
   const [hasOpenDrawer, setHasOpenDrawer] = useState(false);
+  
+  // Drug interaction state
+  const [drugInteractions, setDrugInteractions] = useState<DrugInteraction[]>([]);
+  const [activeInteractions, setActiveInteractions] = useState<DrugInteraction[]>([]);
 
   useEffect(() => {
     fetchMedicines();
+    fetchDrugInteractions();
     checkCashDrawer();
   }, [user]);
+
+  // Check for drug interactions whenever cart changes
+  useEffect(() => {
+    checkDrugInteractions();
+  }, [cart, drugInteractions]);
 
   const fetchMedicines = async () => {
     const { data } = await supabase
@@ -81,6 +100,38 @@ const POS = () => {
       .order('name');
     if (data) setMedicines(data);
     setLoading(false);
+  };
+
+  const fetchDrugInteractions = async () => {
+    const { data } = await supabase
+      .from('drug_interactions')
+      .select('*');
+    if (data) setDrugInteractions(data);
+  };
+
+  const checkDrugInteractions = () => {
+    if (cart.length < 2 || drugInteractions.length === 0) {
+      setActiveInteractions([]);
+      return;
+    }
+
+    const cartDrugNames = cart.map(item => item.medicine.name.toLowerCase());
+    const foundInteractions: DrugInteraction[] = [];
+
+    for (const interaction of drugInteractions) {
+      const drug1 = interaction.drug1_name.toLowerCase();
+      const drug2 = interaction.drug2_name.toLowerCase();
+      
+      // Check if both drugs in the interaction are in the cart
+      const hasDrug1 = cartDrugNames.some(name => name.includes(drug1) || drug1.includes(name));
+      const hasDrug2 = cartDrugNames.some(name => name.includes(drug2) || drug2.includes(name));
+      
+      if (hasDrug1 && hasDrug2) {
+        foundInteractions.push(interaction);
+      }
+    }
+
+    setActiveInteractions(foundInteractions);
   };
 
   const checkCashDrawer = async () => {
@@ -353,13 +404,41 @@ const POS = () => {
 
         {/* Cart */}
         <Card className="flex flex-col border-border/50">
-          <CardHeader className="border-b border-border">
+          <CardHeader className="border-b border-border pb-3">
             <CardTitle className="flex items-center gap-2 font-display">
               <ShoppingCart className="h-5 w-5" />
               Cart ({cart.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col p-0">
+            {/* Drug Interaction Warning */}
+            {activeInteractions.length > 0 && (
+              <div className="p-3 border-b border-border">
+                {activeInteractions.map((interaction) => (
+                  <Alert 
+                    key={interaction.id} 
+                    variant={interaction.severity === 'severe' ? 'destructive' : 'default'}
+                    className={`mb-2 last:mb-0 ${interaction.severity === 'moderate' ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/20' : ''}`}
+                  >
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle className="text-sm font-semibold">
+                      ⚠️ Drug Interaction: {interaction.drug1_name} + {interaction.drug2_name}
+                    </AlertTitle>
+                    <AlertDescription className="text-xs mt-1">
+                      <span className={`font-medium ${interaction.severity === 'severe' ? 'text-destructive' : 'text-amber-600'}`}>
+                        [{interaction.severity.toUpperCase()}]
+                      </span>{' '}
+                      {interaction.description}
+                      {interaction.recommendation && (
+                        <div className="mt-1 text-muted-foreground">
+                          💡 {interaction.recommendation}
+                        </div>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                ))}
+              </div>
+            )}
             {/* Cart Items */}
             <div className="flex-1 overflow-y-auto p-4">
               {cart.length === 0 ? (

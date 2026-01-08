@@ -123,10 +123,11 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   const navigation = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Online Orders', href: '/online-orders', icon: Globe },
     { name: 'Point of Sale', href: '/pos', icon: ShoppingCart },
-    { name: 'Customers', href: '/customers', icon: UserCircle },
+    { name: 'Sales', href: '/sales', icon: Receipt },
     { name: 'Customer Dues', href: '/customer-dues', icon: DollarSign },
+    { name: 'Online Orders', href: '/online-orders', icon: Globe },
+    { name: 'Customers', href: '/customers', icon: UserCircle },
     { name: 'Loyalty Program', href: '/loyalty', icon: Gift },
     { name: 'Medicine Stock', href: '/medicine-stock', icon: Boxes },
     { name: 'Medicines', href: '/medicines', icon: Pill },
@@ -134,7 +135,6 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { name: 'Narcotics Log', href: '/narcotics-log', icon: Lock },
     { name: 'Purchases', href: '/purchases', icon: ShoppingBag },
     { name: 'Purchase Returns', href: '/purchase-returns', icon: RotateCcw },
-    { name: 'Sales', href: '/sales', icon: Receipt },
     { name: 'Customer Returns', href: '/customer-returns', icon: RotateCcw },
     { name: 'Refill Reminders', href: '/refill-reminders', icon: Bell },
     ...(role === 'admin'
