@@ -52,10 +52,25 @@ const ReceiptDialog = ({
           <title>Receipt - ${saleId.slice(0, 8).toUpperCase()}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: monospace; font-size: 12px; }
+            body { 
+              font-family: 'Courier New', monospace; 
+              font-size: 12px;
+              display: flex;
+              justify-content: flex-start;
+              align-items: flex-start;
+              min-height: 100vh;
+              padding: 0;
+              margin: 0;
+            }
             @media print {
-              @page { margin: 0; size: 80mm auto; }
-              body { margin: 0; }
+              @page { 
+                margin: 5mm; 
+                size: 80mm auto; 
+              }
+              body { 
+                margin: 0; 
+                padding: 0;
+              }
             }
           </style>
         </head>
@@ -66,8 +81,10 @@ const ReceiptDialog = ({
     `);
     printWindow.document.close();
     printWindow.focus();
-    printWindow.print();
-    printWindow.close();
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
   };
 
   const handleDownloadPDF = () => {

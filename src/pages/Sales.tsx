@@ -69,17 +69,12 @@ const Sales = () => {
 
     const { data } = await supabase
       .from('sales')
-      .select(`
-        id,
-        total_amount,
-        created_at,
-        profiles:user_id (full_name)
-      `)
+      .select('id, total_amount, created_at, user_id, payment_method, is_credit_sale')
       .gte('created_at', start.toISOString())
       .lte('created_at', end.toISOString())
       .order('created_at', { ascending: false });
 
-    if (data) setSales(data as any);
+    if (data) setSales(data.map(sale => ({ ...sale, profiles: null })));
     setLoading(false);
   };
 

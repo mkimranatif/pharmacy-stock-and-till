@@ -31,6 +31,9 @@ import ProfitLoss from "./pages/ProfitLoss";
 import StaffManagement from "./pages/StaffManagement";
 import SMSSettings from "./pages/SMSSettings";
 import WhatsAppSettings from "./pages/WhatsAppSettings";
+import CashDrawer from "./pages/CashDrawer";
+import CustomerDues from "./pages/CustomerDues";
+import InventoryForecast from "./pages/InventoryForecast";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -69,6 +72,9 @@ const App = () => (
             <Route path="/staff" element={<ProtectedRoute requiredRole="admin"><StaffManagement /></ProtectedRoute>} />
             <Route path="/sms-settings" element={<ProtectedRoute requiredRole="admin"><SMSSettings /></ProtectedRoute>} />
             <Route path="/whatsapp-settings" element={<ProtectedRoute requiredRole="admin"><WhatsAppSettings /></ProtectedRoute>} />
+            <Route path="/cash-drawer" element={<ProtectedRoute requiredRole="admin"><CashDrawer /></ProtectedRoute>} />
+            <Route path="/customer-dues" element={<ProtectedRoute><CustomerDues /></ProtectedRoute>} />
+            <Route path="/inventory-forecast" element={<ProtectedRoute requiredRole="admin"><InventoryForecast /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
