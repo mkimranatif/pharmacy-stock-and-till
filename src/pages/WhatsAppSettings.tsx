@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { 
@@ -19,7 +20,9 @@ import {
   MessageSquare,
   ArrowLeft,
   QrCode,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Key,
+  ShieldCheck
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -118,17 +121,6 @@ const WhatsAppSettings = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>API Key / Access Token</Label>
-                <Input
-                  type="password"
-                  value={settings.api_key}
-                  onChange={(e) => setSettings({ ...settings, api_key: e.target.value })}
-                  placeholder="Enter your WhatsApp Business API key"
-                  disabled={role !== 'admin'}
-                />
-              </div>
-
-              <div className="space-y-2">
                 <Label>Webhook URL (Optional)</Label>
                 <Input
                   value={settings.webhook_url}
@@ -138,6 +130,46 @@ const WhatsAppSettings = () => {
                 />
                 <p className="text-xs text-muted-foreground">For receiving incoming messages</p>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* API Key Security Notice */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                API Key Configuration
+              </CardTitle>
+              <CardDescription>Secure API key management</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert>
+                <ShieldCheck className="h-4 w-4" />
+                <AlertDescription>
+                  API keys are stored securely as environment secrets. Contact your system administrator to configure the <code className="bg-muted px-1 rounded">WHATSAPP_API_KEY</code> secret.
+                </AlertDescription>
+              </Alert>
+              
+              <div className="p-4 rounded-lg bg-muted space-y-2">
+                <p className="text-sm font-medium">Setup Instructions</p>
+                <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                  <li>Create a WhatsApp Business account at business.whatsapp.com</li>
+                  <li>Apply for WhatsApp Business API access</li>
+                  <li>Get your API key from the WhatsApp dashboard</li>
+                  <li>Ask your administrator to add the secret via project settings</li>
+                </ol>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm">
+                <span>Secret Status:</span>
+                <Badge variant="secondary">
+                  <AlertCircle className="h-3 w-3 mr-1" />
+                  Not configured yet
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                You can save other settings now and add the API key later when ready.
+              </p>
             </CardContent>
           </Card>
 
