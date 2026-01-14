@@ -16,8 +16,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-import { MessageSquare, Send, CheckCircle, AlertCircle, Settings } from 'lucide-react';
+import { MessageSquare, Send, CheckCircle, AlertCircle, Settings, Key, ShieldCheck } from 'lucide-react';
 
 const SMSSettings = () => {
   const { role } = useAuth();
@@ -179,23 +180,6 @@ const SMSSettings = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>API Key</Label>
-                <Input
-                  type="password"
-                  value={settings.api_key ? '••••••••' : ''}
-                  onChange={(e) => {
-                    // Only update if user is actually typing a new key (not viewing masked value)
-                    if (e.target.value !== '••••••••') {
-                      setSettings({ ...settings, api_key: e.target.value });
-                    }
-                  }}
-                  placeholder="Enter your API key"
-                  disabled={role !== 'admin'}
-                />
-                <p className="text-xs text-muted-foreground">API keys are securely stored and only visible to admins</p>
-              </div>
-
-              <div className="space-y-2">
                 <Label>Sender ID</Label>
                 <Input
                   value={settings.sender_id}
@@ -206,6 +190,45 @@ const SMSSettings = () => {
                 />
                 <p className="text-xs text-muted-foreground">Max 11 characters</p>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* API Key Security Notice */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                API Key Configuration
+              </CardTitle>
+              <CardDescription>Secure API key management</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert>
+                <ShieldCheck className="h-4 w-4" />
+                <AlertDescription>
+                  API keys are stored securely as environment secrets. Contact your system administrator to configure the <code className="bg-muted px-1 rounded">SMS_API_KEY</code> secret.
+                </AlertDescription>
+              </Alert>
+              
+              <div className="p-4 rounded-lg bg-muted space-y-2">
+                <p className="text-sm font-medium">Setup Instructions</p>
+                <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                  <li>Get your API key from your SMS provider ({settings.provider})</li>
+                  <li>Ask your administrator to add the secret via project settings</li>
+                  <li>The key will be securely available for sending messages</li>
+                </ol>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm">
+                <span>Secret Status:</span>
+                <Badge variant="secondary">
+                  <AlertCircle className="h-3 w-3 mr-1" />
+                  Not configured yet
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                You can save other settings now and add the API key later when ready.
+              </p>
             </CardContent>
           </Card>
 
