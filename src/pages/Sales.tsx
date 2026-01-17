@@ -29,6 +29,9 @@ interface Sale {
   total_amount: number;
   created_at: string;
   profiles?: { full_name: string } | null;
+  subtotal?: number;
+  discount_amount?: number;
+  discount_type?: string;
 }
 
 interface SaleItem {
@@ -69,7 +72,7 @@ const Sales = () => {
 
     const { data } = await supabase
       .from('sales')
-      .select('id, total_amount, created_at, user_id, payment_method, is_credit_sale')
+      .select('id, total_amount, created_at, user_id, payment_method, is_credit_sale, subtotal, discount_amount, discount_type')
       .gte('created_at', start.toISOString())
       .lte('created_at', end.toISOString())
       .order('created_at', { ascending: false });
@@ -316,6 +319,7 @@ const Sales = () => {
                       <TableHead>Receipt #</TableHead>
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Cashier</TableHead>
+                      <TableHead className="text-right">Discount</TableHead>
                       <TableHead className="text-right">Amount (₹)</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -330,6 +334,15 @@ const Sales = () => {
                           {new Date(sale.created_at).toLocaleString()}
                         </TableCell>
                         <TableCell>{sale.profiles?.full_name || 'Unknown'}</TableCell>
+                        <TableCell className="text-right">
+                          {sale.discount_amount && Number(sale.discount_amount) > 0 ? (
+                            <span className="text-green-600">
+                              -₹{Number(sale.discount_amount).toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                        </TableCell>
                         <TableCell className="text-right font-medium">
                           ₹{Number(sale.total_amount).toFixed(2)}
                         </TableCell>
@@ -401,10 +414,26 @@ const Sales = () => {
                   </TableBody>
                 </Table>
                 <div className="flex items-center justify-between border-t pt-4">
-                  <span className="font-medium">Total</span>
-                  <span className="text-lg font-bold text-primary">
-                    ₹{selectedSale ? Number(selectedSale.total_amount).toFixed(2) : '0.00'}
-                  </span>
+                  <div className="space-y-1">
+                    {selectedSale?.discount_amount && Number(selectedSale.discount_amount) > 0 && (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span>Subtotal</span>
+                          <span>₹{Number(selectedSale.subtotal || 0).toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm text-green-600">
+                          <span>Discount</span>
+                          <span>-₹{Number(selectedSale.discount_amount).toFixed(2)}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-sm text-muted-foreground mr-2">Total</span>
+                    <span className="text-lg font-bold text-primary">
+                      ₹{selectedSale ? Number(selectedSale.total_amount).toFixed(2) : '0.00'}
+                    </span>
+                  </div>
                 </div>
               </div>
             )}

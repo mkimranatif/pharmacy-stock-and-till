@@ -8,12 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings, Bell, Database, Printer, MessageSquare, Phone } from 'lucide-react';
+import { Settings, Bell, Database, Printer, MessageSquare, Phone, Percent, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 const Systems = () => {
   const { role } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [pharmacistDiscountLimit, setPharmacistDiscountLimit] = useState<number>(10);
   const [settings, setSettings] = useState({
     pharmacyName: 'PharmaCare',
     pharmacyAddress: '',
@@ -25,6 +28,44 @@ const Systems = () => {
     receiptFooter: 'Get well soon!',
     autoBackup: false,
   });
+
+  useEffect(() => {
+    fetchDiscountLimit();
+  }, []);
+
+  const fetchDiscountLimit = async () => {
+    const { data } = await supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'pharmacist_discount_limit')
+      .maybeSingle();
+    if (data?.value) {
+      const rawValue = data.value;
+      const limit = typeof rawValue === 'number' ? rawValue : parseInt(String(rawValue), 10);
+      setPharmacistDiscountLimit(isNaN(limit) ? 10 : limit);
+    }
+  };
+
+  const handleSaveDiscountLimit = async () => {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('system_settings')
+        .upsert({
+          key: 'pharmacist_discount_limit',
+          value: pharmacistDiscountLimit,
+          description: 'Maximum discount percentage allowed for pharmacists',
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'key' });
+      
+      if (error) throw error;
+      toast.success('Discount limit saved successfully');
+    } catch (error: any) {
+      toast.error('Failed to save: ' + error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleSave = () => {
     toast.success('Settings saved successfully');
@@ -169,6 +210,45 @@ const Systems = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Discount Settings - Admin Only */}
+            {role === 'admin' && (
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Percent className="h-5 w-5" />
+                    Discount Settings
+                  </CardTitle>
+                  <CardDescription>
+                    Configure discount limits for staff members
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 mr-4">
+                      <p className="font-medium">Pharmacist Maximum Discount</p>
+                      <p className="text-sm text-muted-foreground">
+                        Maximum discount percentage pharmacists can apply at POS. Admins have no limit.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={pharmacistDiscountLimit}
+                        onChange={(e) => setPharmacistDiscountLimit(parseInt(e.target.value) || 0)}
+                        className="w-20"
+                      />
+                      <span className="text-muted-foreground">%</span>
+                      <Button onClick={handleSaveDiscountLimit} disabled={saving} size="sm">
+                        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           {/* Notifications Tab */}

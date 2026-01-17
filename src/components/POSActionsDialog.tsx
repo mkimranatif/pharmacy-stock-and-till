@@ -28,6 +28,9 @@ interface POSActionsDialogProps {
   cashier: string;
   customerPhone?: string;
   customerName?: string;
+  subtotal?: number;
+  discountAmount?: number;
+  discountType?: string | null;
 }
 
 const POSActionsDialog = ({
@@ -40,6 +43,9 @@ const POSActionsDialog = ({
   cashier,
   customerPhone,
   customerName,
+  subtotal,
+  discountAmount,
+  discountType,
 }: POSActionsDialogProps) => {
   const receiptRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -110,12 +116,18 @@ const POSActionsDialog = ({
   const handleWhatsApp = () => {
     if (!customerPhone) return;
     
-    const message = `Thank you for your purchase!%0A%0A` +
+    let message = `Thank you for your purchase!%0A%0A` +
       `Receipt: ${saleId.slice(0, 8).toUpperCase()}%0A` +
       `Date: ${date.toLocaleDateString()}%0A%0A` +
       `Items:%0A` +
-      items.map(i => `• ${i.name} x${i.quantity} - ₹${i.subtotal.toFixed(2)}`).join('%0A') +
-      `%0A%0ATotal: ₹${total.toFixed(2)}%0A%0A` +
+      items.map(i => `• ${i.name} x${i.quantity} - ₹${i.subtotal.toFixed(2)}`).join('%0A');
+    
+    if (discountAmount && discountAmount > 0) {
+      message += `%0A%0ASubtotal: ₹${(subtotal || total + discountAmount).toFixed(2)}`;
+      message += `%0ADiscount: -₹${discountAmount.toFixed(2)}`;
+    }
+    
+    message += `%0A%0ATotal: ₹${total.toFixed(2)}%0A%0A` +
       `Thank you for choosing us!`;
     
     const cleanPhone = customerPhone.replace(/\D/g, '');
@@ -193,7 +205,7 @@ const POSActionsDialog = ({
             </p>
           )}
 
-          {/* Hidden Receipt for Printing */}
+        {/* Hidden Receipt for Printing */}
           <div className="hidden">
             <Receipt
               ref={receiptRef}
@@ -202,6 +214,9 @@ const POSActionsDialog = ({
               total={total}
               date={date}
               cashier={cashier}
+              subtotal={subtotal}
+              discountAmount={discountAmount}
+              discountType={discountType}
             />
             {labelItems.length > 0 && (
               <LabelPrinter

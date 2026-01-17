@@ -44,6 +44,9 @@ interface ReceiptData {
   cashier: string;
   customerPhone?: string;
   customerName?: string;
+  subtotal?: number;
+  discountAmount?: number;
+  discountType?: string | null;
 }
 
 interface DrugInteraction {
@@ -85,11 +88,13 @@ const POS = () => {
   // Discount state
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
+  const [pharmacistDiscountLimit, setPharmacistDiscountLimit] = useState<number>(10);
 
   useEffect(() => {
     fetchMedicines();
     fetchDrugInteractions();
     checkCashDrawer();
+    fetchDiscountLimit();
   }, [user]);
 
   // Check for drug interactions whenever cart changes
@@ -149,6 +154,19 @@ const POS = () => {
       .limit(1)
       .maybeSingle();
     setHasOpenDrawer(!!data);
+  };
+
+  const fetchDiscountLimit = async () => {
+    const { data } = await supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'pharmacist_discount_limit')
+      .maybeSingle();
+    if (data?.value) {
+      const rawValue = data.value;
+      const limit = typeof rawValue === 'number' ? rawValue : parseInt(String(rawValue), 10);
+      setPharmacistDiscountLimit(isNaN(limit) ? 10 : limit);
+    }
   };
 
   const filteredMedicines = medicines.filter((m) =>
@@ -219,8 +237,8 @@ const POS = () => {
     0
   );
 
-  // Max discount based on role (admin: unlimited, pharmacist: 10%)
-  const maxDiscountPercent = role === 'admin' ? 100 : 10;
+  // Max discount based on role (admin: unlimited, pharmacist: configurable limit)
+  const maxDiscountPercent = role === 'admin' ? 100 : pharmacistDiscountLimit;
 
   const discountAmount = (() => {
     const value = parseFloat(discountValue) || 0;
@@ -306,6 +324,9 @@ const POS = () => {
         cashier: profile?.full_name || 'Staff',
         customerPhone: selectedCustomer?.phone || undefined,
         customerName: selectedCustomer?.name || undefined,
+        subtotal: subtotal,
+        discountAmount: discountAmount,
+        discountType: discountAmount > 0 ? discountType : null,
       });
       setShowActions(true);
 
@@ -663,6 +684,9 @@ const POS = () => {
           cashier={receiptData.cashier}
           customerPhone={receiptData.customerPhone}
           customerName={receiptData.customerName}
+          subtotal={receiptData.subtotal}
+          discountAmount={receiptData.discountAmount}
+          discountType={receiptData.discountType}
         />
       )}
 
