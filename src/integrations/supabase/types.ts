@@ -993,10 +993,13 @@ export type Database = {
           change_given: number | null
           created_at: string
           customer_id: string | null
+          discount_amount: number | null
+          discount_type: string | null
           id: string
           is_credit_sale: boolean | null
           notes: string | null
           payment_method: string | null
+          subtotal: number | null
           total_amount: number
           user_id: string | null
         }
@@ -1005,10 +1008,13 @@ export type Database = {
           change_given?: number | null
           created_at?: string
           customer_id?: string | null
+          discount_amount?: number | null
+          discount_type?: string | null
           id?: string
           is_credit_sale?: boolean | null
           notes?: string | null
           payment_method?: string | null
+          subtotal?: number | null
           total_amount: number
           user_id?: string | null
         }
@@ -1017,10 +1023,13 @@ export type Database = {
           change_given?: number | null
           created_at?: string
           customer_id?: string | null
+          discount_amount?: number | null
+          discount_type?: string | null
           id?: string
           is_credit_sale?: boolean | null
           notes?: string | null
           payment_method?: string | null
+          subtotal?: number | null
           total_amount?: number
           user_id?: string | null
         }
@@ -1239,6 +1248,21 @@ export type Database = {
             Args: {
               p_amount_paid?: number
               p_customer_id?: string
+              p_is_credit_sale?: boolean
+              p_items: Json
+              p_notes?: string
+              p_payment_method?: string
+              p_total_amount: number
+              p_user_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_amount_paid?: number
+              p_customer_id?: string
+              p_discount_amount?: number
+              p_discount_type?: string
               p_is_credit_sale?: boolean
               p_items: Json
               p_notes?: string

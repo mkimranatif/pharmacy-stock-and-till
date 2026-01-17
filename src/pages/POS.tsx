@@ -56,7 +56,7 @@ interface DrugInteraction {
 }
 
 const POS = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, role } = useAuth();
   const { toast } = useToast();
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -219,13 +219,29 @@ const POS = () => {
     0
   );
 
+  // Max discount based on role (admin: unlimited, pharmacist: 10%)
+  const maxDiscountPercent = role === 'admin' ? 100 : 10;
+
   const discountAmount = (() => {
     const value = parseFloat(discountValue) || 0;
     if (value <= 0) return 0;
     if (discountType === 'percent') {
-      return Math.min((subtotal * value) / 100, subtotal);
+      const percent = Math.min(value, maxDiscountPercent);
+      return Math.min((subtotal * percent) / 100, subtotal);
     }
-    return Math.min(value, subtotal);
+    // For fixed discount, limit to max allowed percentage of subtotal
+    const maxFixedDiscount = (subtotal * maxDiscountPercent) / 100;
+    return Math.min(value, maxFixedDiscount, subtotal);
+  })();
+
+  const isDiscountExceeded = (() => {
+    const value = parseFloat(discountValue) || 0;
+    if (value <= 0 || subtotal <= 0) return false;
+    if (discountType === 'percent') {
+      return value > maxDiscountPercent;
+    }
+    const discountPercent = (value / subtotal) * 100;
+    return discountPercent > maxDiscountPercent;
   })();
 
   const totalAmount = subtotal - discountAmount;
@@ -269,6 +285,8 @@ const POS = () => {
           p_is_credit_sale: paymentData.isCreditSale,
           p_customer_id: selectedCustomer?.id || null,
           p_notes: paymentData.notes || null,
+          p_discount_amount: discountAmount,
+          p_discount_type: discountAmount > 0 ? discountType : null,
         });
 
       if (saleError) throw saleError;
@@ -429,6 +447,28 @@ const POS = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col p-0">
+            {/* Customer Selection - At Top */}
+            <div className="p-3 border-b border-border">
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={() => setShowCustomerDialog(true)}
+              >
+                {selectedCustomer ? (
+                  <span className="truncate">
+                    👤 {selectedCustomer.name}
+                    {(selectedCustomer.due_balance ?? 0) > 0 && (
+                      <span className="ml-2 text-xs text-amber-600">
+                        (₹{Number(selectedCustomer.due_balance).toFixed(0)} due)
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">Select Customer (Optional)</span>
+                )}
+              </Button>
+            </div>
+
             {/* Drug Interaction Warning */}
             {activeInteractions.length > 0 && (
               <div className="p-3 border-b border-border">
@@ -521,28 +561,8 @@ const POS = () => {
               )}
             </div>
 
-            {/* Customer & Checkout */}
+            {/* Checkout Section */}
             <div className="border-t border-border p-4 space-y-3">
-              {/* Customer Selection */}
-              <Button
-                variant="outline"
-                className="w-full justify-start text-left"
-                onClick={() => setShowCustomerDialog(true)}
-              >
-                {selectedCustomer ? (
-                  <span className="truncate">
-                    👤 {selectedCustomer.name}
-                    {(selectedCustomer.due_balance ?? 0) > 0 && (
-                      <span className="ml-2 text-xs text-amber-600">
-                        (₹{Number(selectedCustomer.due_balance).toFixed(0)} due)
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">Select Customer (Optional)</span>
-                )}
-              </Button>
-
               {/* Subtotal */}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
@@ -551,7 +571,12 @@ const POS = () => {
 
               {/* Discount */}
               <div className="space-y-1">
-                <label className="text-sm font-medium text-foreground">Discount</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-foreground">Discount</label>
+                  <span className="text-xs text-muted-foreground">
+                    Max: {maxDiscountPercent}%
+                  </span>
+                </div>
                 <div className="flex gap-2">
                   <Input
                     type="number"
@@ -559,7 +584,7 @@ const POS = () => {
                     placeholder="0"
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}
-                    className="flex-1"
+                    className={`flex-1 ${isDiscountExceeded ? 'border-amber-500' : ''}`}
                   />
                   <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}>
                     <SelectTrigger className="w-20">
@@ -571,6 +596,11 @@ const POS = () => {
                     </SelectContent>
                   </Select>
                 </div>
+                {isDiscountExceeded && (
+                  <p className="text-xs text-amber-600">
+                    ⚠️ Capped at {maxDiscountPercent}% (your role limit)
+                  </p>
+                )}
                 {discountAmount > 0 && (
                   <p className="text-xs text-muted-foreground">
                     Discount: -₹{discountAmount.toFixed(2)}
