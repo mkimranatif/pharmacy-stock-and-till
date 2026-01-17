@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle, Percent } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CustomerSelectDialog from '@/components/CustomerSelectDialog';
@@ -80,6 +81,10 @@ const POS = () => {
   // Drug interaction state
   const [drugInteractions, setDrugInteractions] = useState<DrugInteraction[]>([]);
   const [activeInteractions, setActiveInteractions] = useState<DrugInteraction[]>([]);
+  
+  // Discount state
+  const [discountValue, setDiscountValue] = useState<string>('');
+  const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
 
   useEffect(() => {
     fetchMedicines();
@@ -209,10 +214,21 @@ const POS = () => {
     setCart(cart.filter((item) => item.medicine.id !== medicineId));
   };
 
-  const totalAmount = cart.reduce(
+  const subtotal = cart.reduce(
     (sum, item) => sum + item.quantity * Number(item.medicine.selling_price),
     0
   );
+
+  const discountAmount = (() => {
+    const value = parseFloat(discountValue) || 0;
+    if (value <= 0) return 0;
+    if (discountType === 'percent') {
+      return Math.min((subtotal * value) / 100, subtotal);
+    }
+    return Math.min(value, subtotal);
+  })();
+
+  const totalAmount = subtotal - discountAmount;
 
   const handleCheckout = () => {
     if (cart.length === 0) {
@@ -283,6 +299,8 @@ const POS = () => {
       // Clear cart and refresh medicines
       setCart([]);
       setSelectedCustomer(null);
+      setDiscountValue('');
+      setDiscountType('fixed');
       fetchMedicines();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -525,6 +543,42 @@ const POS = () => {
                 )}
               </Button>
 
+              {/* Subtotal */}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-medium">₹{subtotal.toFixed(2)}</span>
+              </div>
+
+              {/* Discount */}
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground">Discount</label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}>
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="fixed">₹</SelectItem>
+                      <SelectItem value="percent">%</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {discountAmount > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Discount: -₹{discountAmount.toFixed(2)}
+                  </p>
+                )}
+              </div>
+
+              {/* Total */}
               <div className="flex items-center justify-between">
                 <span className="text-lg font-medium text-foreground">Total</span>
                 <span className="font-display text-2xl font-bold text-primary">
