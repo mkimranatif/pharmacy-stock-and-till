@@ -14,10 +14,13 @@ interface ReceiptProps {
   total: number;
   date: Date;
   cashier?: string;
+  subtotal?: number;
+  discountAmount?: number;
+  discountType?: string | null;
 }
 
 const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
-  ({ saleId, items, total, date, cashier }, ref) => {
+  ({ saleId, items, total, date, cashier, subtotal, discountAmount, discountType }, ref) => {
     return (
       <div
         ref={ref}
@@ -85,11 +88,28 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
         <div className="border-t border-dashed border-gray-400 my-2" />
 
-        {/* Total */}
-        <div className="flex justify-between text-sm font-bold">
-          <span>TOTAL:</span>
-          <span>₹{total.toFixed(2)}</span>
-        </div>
+        {/* Subtotal, Discount, Total */}
+        {discountAmount && discountAmount > 0 ? (
+          <>
+            <div className="flex justify-between text-xs">
+              <span>Subtotal:</span>
+              <span>₹{(subtotal || total + discountAmount).toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-xs text-green-600">
+              <span>Discount {discountType === 'percent' ? '(%)' : '(₹)'}:</span>
+              <span>-₹{discountAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-bold mt-1">
+              <span>TOTAL:</span>
+              <span>₹{total.toFixed(2)}</span>
+            </div>
+          </>
+        ) : (
+          <div className="flex justify-between text-sm font-bold">
+            <span>TOTAL:</span>
+            <span>₹{total.toFixed(2)}</span>
+          </div>
+        )}
 
         <div className="border-t border-dashed border-gray-400 my-4" />
 
