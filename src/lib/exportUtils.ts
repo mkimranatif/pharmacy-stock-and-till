@@ -5,6 +5,9 @@ interface SaleExport {
   date: string;
   cashier: string;
   total: number;
+  subtotal?: number;
+  discountAmount?: number;
+  discountType?: string;
   items: {
     medicine: string;
     quantity: number;
@@ -14,7 +17,7 @@ interface SaleExport {
 }
 
 export const exportToCSV = (sales: SaleExport[], filename: string) => {
-  const headers = ['Receipt #', 'Date', 'Time', 'Cashier', 'Medicine', 'Quantity', 'Unit Price', 'Subtotal', 'Total'];
+  const headers = ['Receipt #', 'Date', 'Time', 'Cashier', 'Medicine', 'Quantity', 'Unit Price', 'Subtotal', 'Discount Type', 'Discount Amount', 'Total'];
   
   const rows: string[][] = [];
   
@@ -29,6 +32,8 @@ export const exportToCSV = (sales: SaleExport[], filename: string) => {
         String(item.quantity),
         item.unit_price.toFixed(2),
         item.subtotal.toFixed(2),
+        index === 0 ? (sale.discountType || '-') : '',
+        index === 0 ? (sale.discountAmount ? sale.discountAmount.toFixed(2) : '0.00') : '',
         index === 0 ? sale.total.toFixed(2) : '',
       ]);
     });
@@ -47,6 +52,7 @@ export const exportSummaryToCSV = (
     totalSales: number;
     totalRevenue: number;
     averageOrderValue: number;
+    totalDiscounts: number;
     topProducts: { name: string; quantity: number; revenue: number }[];
   },
   dateRange: string,
@@ -58,6 +64,7 @@ export const exportSummaryToCSV = (
     'Summary',
     `Total Sales,${summary.totalSales}`,
     `Total Revenue,₹${summary.totalRevenue.toFixed(2)}`,
+    `Total Discounts Given,₹${summary.totalDiscounts.toFixed(2)}`,
     `Average Order Value,₹${summary.averageOrderValue.toFixed(2)}`,
     '',
     'Top Products',

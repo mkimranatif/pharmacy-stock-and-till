@@ -19,7 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Receipt, Eye, Loader2, Download, Printer, Calendar, TrendingUp, DollarSign, ShoppingBag } from 'lucide-react';
+import { Receipt, Eye, Loader2, Download, Printer, Calendar, TrendingUp, DollarSign, ShoppingBag, Percent } from 'lucide-react';
 import { format, startOfDay, endOfDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek } from 'date-fns';
 import { exportToCSV, exportSummaryToCSV } from '@/lib/exportUtils';
 import ReceiptDialog from '@/components/ReceiptDialog';
@@ -125,11 +125,12 @@ const Sales = () => {
 
   // Summary calculations
   const totalRevenue = sales.reduce((sum, s) => sum + Number(s.total_amount), 0);
+  const totalDiscounts = sales.reduce((sum, s) => sum + Number(s.discount_amount || 0), 0);
   const averageOrderValue = sales.length > 0 ? totalRevenue / sales.length : 0;
 
   // Export functions
   const handleExportDetailed = async () => {
-    const salesData: { id: string; date: string; cashier: string; total: number; items: { medicine: string; quantity: number; unit_price: number; subtotal: number }[] }[] = [];
+    const salesData: { id: string; date: string; cashier: string; total: number; subtotal?: number; discountAmount?: number; discountType?: string; items: { medicine: string; quantity: number; unit_price: number; subtotal: number }[] }[] = [];
 
     for (const sale of sales) {
       const { data } = await supabase
@@ -142,6 +143,9 @@ const Sales = () => {
         date: sale.created_at,
         cashier: sale.profiles?.full_name || 'Unknown',
         total: Number(sale.total_amount),
+        subtotal: Number(sale.subtotal || 0),
+        discountAmount: Number(sale.discount_amount || 0),
+        discountType: sale.discount_type || undefined,
         items: data?.map((item) => ({
           medicine: item.medicine_name,
           quantity: item.quantity,
@@ -184,6 +188,7 @@ const Sales = () => {
       {
         totalSales: sales.length,
         totalRevenue,
+        totalDiscounts,
         averageOrderValue,
         topProducts,
       },
@@ -254,7 +259,7 @@ const Sales = () => {
         </Card>
 
         {/* Summary Cards */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="border-border/50">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
@@ -277,6 +282,19 @@ const Sales = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Total Revenue</p>
                   <p className="text-2xl font-bold text-foreground">₹{totalRevenue.toFixed(2)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-lg bg-warning/10 p-3">
+                  <Percent className="h-6 w-6 text-warning" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Discounts</p>
+                  <p className="text-2xl font-bold text-foreground">₹{totalDiscounts.toFixed(2)}</p>
                 </div>
               </div>
             </CardContent>
