@@ -95,7 +95,7 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
               <span>Subtotal:</span>
               <span>₹{(subtotal || total + discountAmount).toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-xs text-green-600">
+            <div className="flex justify-between text-xs text-red-600">
               <span>Discount {discountType === 'percent' ? '(%)' : '(₹)'}:</span>
               <span>-₹{discountAmount.toFixed(2)}</span>
             </div>
