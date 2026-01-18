@@ -54,8 +54,11 @@ const POSActionsDialog = ({
     const printContent = receiptRef.current;
     if (!printContent) return;
 
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
+    const printWindow = window.open('', '_blank', 'width=400,height=600');
+    if (!printWindow) {
+      alert('Please allow popups for this website to print invoices.');
+      return;
+    }
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -64,22 +67,58 @@ const POSActionsDialog = ({
           <title>Invoice - ${saleId.slice(0, 8).toUpperCase()}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: monospace; font-size: 12px; }
+            body { font-family: monospace; font-size: 12px; padding: 10px; }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .text-left { text-align: left; }
+            .text-xs { font-size: 10px; }
+            .text-sm { font-size: 11px; }
+            .text-lg { font-size: 14px; }
+            .font-bold { font-weight: bold; }
+            .mb-4 { margin-bottom: 16px; }
+            .mb-3 { margin-bottom: 12px; }
+            .mt-1 { margin-top: 4px; }
+            .my-2 { margin-top: 8px; margin-bottom: 8px; }
+            .my-4 { margin-top: 16px; margin-bottom: 16px; }
+            .py-1 { padding-top: 4px; padding-bottom: 4px; }
+            .p-6 { padding: 24px; }
+            .w-full { width: 100%; }
+            .flex { display: flex; }
+            .justify-between { justify-content: space-between; }
+            .border-t { border-top: 1px dashed #999; }
+            .border-b { border-bottom: 1px solid #ddd; }
+            .border-dashed { border-style: dashed; }
+            .border-gray-400 { border-color: #999; }
+            .border-gray-300 { border-color: #ccc; }
+            .border-gray-200 { border-color: #eee; }
+            .text-green-600 { color: #16a34a; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 4px 2px; }
+            .max-w-\\[100px\\] { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             @media print {
               @page { margin: 0; size: 80mm auto; }
-              body { margin: 0; }
+              body { margin: 0; padding: 5px; }
             }
           </style>
         </head>
         <body>
-          ${printContent.outerHTML}
+          ${printContent.innerHTML}
         </body>
       </html>
     `);
     printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
+    
+    // Wait for content to load before printing
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    
+    // Fallback for browsers that don't trigger onload
+    setTimeout(() => {
+      printWindow.focus();
+      printWindow.print();
+    }, 250);
   };
 
   const handlePrintLabels = () => {
@@ -205,8 +244,8 @@ const POSActionsDialog = ({
             </p>
           )}
 
-        {/* Hidden Receipt for Printing */}
-          <div className="hidden">
+        {/* Hidden Receipt for Printing - using absolute positioning to keep it rendered but off-screen */}
+          <div className="absolute -left-[9999px] top-0">
             <Receipt
               ref={receiptRef}
               saleId={saleId}
