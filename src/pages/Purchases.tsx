@@ -374,6 +374,8 @@ const Purchases = () => {
               <div className="flex h-32 flex-col items-center justify-center text-muted-foreground">
                 <ShoppingBag className="mb-2 h-8 w-8" />
                 <p>No purchases found</p>
+                <p className="text-xs mt-1">Record purchase orders from vendors to restock inventory.</p>
+                <p className="text-xs">Click "New Purchase" to add incoming stock.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">

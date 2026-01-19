@@ -359,7 +359,11 @@ const CustomerReturns = () => {
                 ) : returns.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                      No returns found
+                      <div className="space-y-2">
+                        <p>No customer returns yet</p>
+                        <p className="text-xs">Process refunds for damaged, expired, or wrong medicines here.</p>
+                        <p className="text-xs">Stock will be automatically added back to inventory.</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
