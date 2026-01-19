@@ -207,6 +207,8 @@ const Customers = () => {
               <div className="flex h-32 flex-col items-center justify-center text-muted-foreground">
                 <Users className="mb-2 h-8 w-8" />
                 <p>No customers found</p>
+                <p className="text-xs mt-1">Add customers to track purchases, dues, and loyalty points.</p>
+                <p className="text-xs">Example: Ahmed Khan, +92-300-1234567</p>
               </div>
             ) : (
               <div className="overflow-x-auto">

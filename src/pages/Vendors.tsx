@@ -219,6 +219,8 @@ const Vendors = () => {
               <div className="flex h-32 flex-col items-center justify-center text-muted-foreground">
                 <Truck className="mb-2 h-8 w-8" />
                 <p>No vendors found</p>
+                <p className="text-xs mt-1">Add your medicine suppliers and distributors here.</p>
+                <p className="text-xs">Example: MedSupply Co., PharmaCare Distributors</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
