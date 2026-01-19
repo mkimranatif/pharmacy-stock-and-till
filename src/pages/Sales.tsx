@@ -77,7 +77,21 @@ const Sales = () => {
       .lte('created_at', end.toISOString())
       .order('created_at', { ascending: false });
 
-    if (data) setSales(data.map(sale => ({ ...sale, profiles: null })));
+    if (data) {
+      // Fetch profiles for all unique user_ids
+      const userIds = [...new Set(data.map(s => s.user_id).filter(Boolean))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, full_name')
+        .in('user_id', userIds);
+      
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+      
+      setSales(data.map(sale => ({
+        ...sale,
+        profiles: sale.user_id ? { full_name: profileMap.get(sale.user_id) || 'Unknown' } : null
+      })));
+    }
     setLoading(false);
   };
 
