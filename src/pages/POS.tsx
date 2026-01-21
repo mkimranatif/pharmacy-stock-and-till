@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle, Percent } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle, Camera } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import CustomerSelectDialog from '@/components/CustomerSelectDialog';
 import PaymentDialog from '@/components/PaymentDialog';
 import POSActionsDialog from '@/components/POSActionsDialog';
 import CashDrawerDialog from '@/components/CashDrawerDialog';
+import BarcodeScanner from '@/components/BarcodeScanner';
 
 interface Medicine {
   id: string;
@@ -80,6 +81,7 @@ const POS = () => {
   const [showCashDrawer, setShowCashDrawer] = useState(false);
   const [cashDrawerMode, setCashDrawerMode] = useState<'open' | 'close'>('open');
   const [hasOpenDrawer, setHasOpenDrawer] = useState(false);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   
   // Drug interaction state
   const [drugInteractions, setDrugInteractions] = useState<DrugInteraction[]>([]);
@@ -360,7 +362,7 @@ const POS = () => {
               </h1>
               <p className="text-muted-foreground">Search and add medicines to cart</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
@@ -383,7 +385,15 @@ const POS = () => {
                 }}
               >
                 <Barcode className="mr-2 h-4 w-4" />
-                {barcodeMode ? 'Scanner Active' : 'Barcode'}
+                {barcodeMode ? 'Manual Entry' : 'Barcode'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowBarcodeScanner(true)}
+              >
+                <Camera className="mr-2 h-4 w-4" />
+                Camera Scan
               </Button>
             </div>
           </div>
@@ -695,6 +705,20 @@ const POS = () => {
         onOpenChange={setShowCashDrawer}
         mode={cashDrawerMode}
         onComplete={() => checkCashDrawer()}
+      />
+
+      <BarcodeScanner
+        open={showBarcodeScanner}
+        onClose={() => setShowBarcodeScanner(false)}
+        onScan={(barcode) => {
+          const medicine = medicines.find((m) => m.barcode === barcode);
+          if (medicine) {
+            addToCart(medicine);
+            toast({ title: 'Added', description: `${medicine.name} added to cart.` });
+          } else {
+            toast({ title: 'Not Found', description: `No medicine found with barcode: ${barcode}`, variant: 'destructive' });
+          }
+        }}
       />
     </DashboardLayout>
   );
