@@ -12,6 +12,7 @@ import { Settings, Bell, Database, Printer, MessageSquare, Phone, Percent, Loade
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import PharmacySettings from '@/components/PharmacySettings';
 
 const Systems = () => {
   const { role } = useAuth();
@@ -102,46 +103,8 @@ const Systems = () => {
           {/* General Settings Tab */}
           <TabsContent value="general" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">
-              {/* Pharmacy Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
-                    Pharmacy Information
-                  </CardTitle>
-                  <CardDescription>
-                    Basic details about your pharmacy
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Pharmacy Name</Label>
-                    <Input
-                      id="name"
-                      value={settings.pharmacyName}
-                      onChange={(e) => setSettings({ ...settings, pharmacyName: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="address">Address</Label>
-                    <Input
-                      id="address"
-                      value={settings.pharmacyAddress}
-                      onChange={(e) => setSettings({ ...settings, pharmacyAddress: e.target.value })}
-                      placeholder="123 Main Street, City"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      value={settings.pharmacyPhone}
-                      onChange={(e) => setSettings({ ...settings, pharmacyPhone: e.target.value })}
-                      placeholder="+91 9876543210"
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+              {/* Pharmacy Profile Settings */}
+              <PharmacySettings />
 
               {/* Receipt Settings */}
               <Card>

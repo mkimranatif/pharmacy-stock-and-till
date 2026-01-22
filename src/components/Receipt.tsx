@@ -1,5 +1,6 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ReceiptItem {
   name: string;
@@ -19,8 +20,41 @@ interface ReceiptProps {
   discountType?: string | null;
 }
 
+interface PharmacyInfo {
+  name: string;
+  address: string;
+  phone: string;
+}
+
 const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
   ({ saleId, items, total, date, cashier, subtotal, discountAmount, discountType }, ref) => {
+    const [pharmacy, setPharmacy] = useState<PharmacyInfo>({ 
+      name: 'A - Pharma', 
+      address: '', 
+      phone: '+880 1XXX-XXXXXX' 
+    });
+
+    useEffect(() => {
+      const fetchPharmacyInfo = async () => {
+        const { data } = await supabase
+          .from('system_settings')
+          .select('key, value')
+          .in('key', ['pharmacy_name', 'pharmacy_address', 'pharmacy_phone']);
+        
+        if (data) {
+          const info: PharmacyInfo = { ...pharmacy };
+          data.forEach((s) => {
+            const value = typeof s.value === 'string' ? s.value : String(s.value || '');
+            if (s.key === 'pharmacy_name' && value) info.name = value;
+            if (s.key === 'pharmacy_address' && value) info.address = value;
+            if (s.key === 'pharmacy_phone' && value) info.phone = value;
+          });
+          setPharmacy(info);
+        }
+      };
+      fetchPharmacyInfo();
+    }, []);
+
     return (
       <div
         ref={ref}
@@ -33,9 +67,10 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
       >
         {/* Header */}
         <div className="text-center mb-4">
-          <h1 className="text-lg font-bold">PHARMACY</h1>
+          <h1 className="text-lg font-bold">{pharmacy.name}</h1>
           <p className="text-xs">Your Health, Our Priority</p>
-          <p className="text-xs mt-1">Tel: +91 XXXXXXXXXX</p>
+          {pharmacy.address && <p className="text-xs">{pharmacy.address}</p>}
+          <p className="text-xs mt-1">Tel: {pharmacy.phone}</p>
         </div>
 
         <div className="border-t border-dashed border-gray-400 my-2" />
@@ -79,8 +114,8 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
               <tr key={index} className="border-b border-gray-200">
                 <td className="py-1 max-w-[100px] truncate">{item.name}</td>
                 <td className="text-center py-1">{item.quantity}</td>
-                <td className="text-right py-1">₹{Number(item.unit_price).toFixed(2)}</td>
-                <td className="text-right py-1">₹{Number(item.subtotal).toFixed(2)}</td>
+                <td className="text-right py-1">৳{Number(item.unit_price).toFixed(2)}</td>
+                <td className="text-right py-1">৳{Number(item.subtotal).toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
@@ -93,21 +128,21 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
           <>
             <div className="flex justify-between text-xs">
               <span>Subtotal:</span>
-              <span>₹{(subtotal || total + discountAmount).toFixed(2)}</span>
+              <span>৳{(subtotal || total + discountAmount).toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-xs text-red-600">
-              <span>Discount {discountType === 'percent' ? '(%)' : '(₹)'}:</span>
-              <span>-₹{discountAmount.toFixed(2)}</span>
+              <span>Discount {discountType === 'percent' ? '(%)' : '(৳)'}:</span>
+              <span>-৳{discountAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm font-bold mt-1">
               <span>TOTAL:</span>
-              <span>₹{total.toFixed(2)}</span>
+              <span>৳{total.toFixed(2)}</span>
             </div>
           </>
         ) : (
           <div className="flex justify-between text-sm font-bold">
             <span>TOTAL:</span>
-            <span>₹{total.toFixed(2)}</span>
+            <span>৳{total.toFixed(2)}</span>
           </div>
         )}
 
