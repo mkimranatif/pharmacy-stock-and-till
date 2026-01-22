@@ -489,7 +489,7 @@ const POS = () => {
                   <span className="truncate">
                     👤 {selectedCustomer.name}
                     {(selectedCustomer.due_balance ?? 0) > 0 && (
-                      <span className="ml-2 text-xs text-amber-600">
+                      <span className="ml-2 text-xs text-warning">
                         (₹{Number(selectedCustomer.due_balance).toFixed(0)} due)
                       </span>
                     )}
@@ -514,7 +514,7 @@ const POS = () => {
                       ⚠️ Drug Interaction: {interaction.drug1_name} + {interaction.drug2_name}
                     </AlertTitle>
                     <AlertDescription className="text-xs mt-1">
-                      <span className={`font-medium ${interaction.severity === 'severe' ? 'text-destructive' : 'text-amber-600'}`}>
+                      <span className={`font-medium ${interaction.severity === 'severe' ? 'text-destructive' : 'text-warning'}`}>
                         [{interaction.severity.toUpperCase()}]
                       </span>{' '}
                       {interaction.description}
@@ -628,7 +628,7 @@ const POS = () => {
                   </Select>
                 </div>
                 {isDiscountExceeded && (
-                  <p className="text-xs text-amber-600">
+                  <p className="text-xs text-warning">
                     ⚠️ Capped at {maxDiscountPercent}% (your role limit)
                   </p>
                 )}

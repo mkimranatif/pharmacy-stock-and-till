@@ -135,10 +135,10 @@ const DrugInteractions = () => {
 
   const getSeverityBadge = (sev: string) => {
     const variants: Record<string, string> = {
-      minor: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-      moderate: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
-      major: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-      contraindicated: 'bg-red-500/10 text-red-600 border-red-500/20',
+      minor: 'bg-primary/10 text-primary border-primary/20',
+      moderate: 'bg-warning/10 text-warning border-warning/20',
+      major: 'bg-accent/10 text-accent-foreground border-accent/20',
+      contraindicated: 'bg-destructive/10 text-destructive border-destructive/20',
     };
     return (
       <Badge variant="outline" className={variants[sev] || ''}>

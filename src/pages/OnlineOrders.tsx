@@ -104,12 +104,12 @@ const OnlineOrders = () => {
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, { className: string; icon: React.ReactNode }> = {
-      pending: { className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20', icon: <Clock className="h-3 w-3" /> },
-      confirmed: { className: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: <CheckCircle className="h-3 w-3" /> },
-      packed: { className: 'bg-purple-500/10 text-purple-600 border-purple-500/20', icon: <Package className="h-3 w-3" /> },
-      out_for_delivery: { className: 'bg-orange-500/10 text-orange-600 border-orange-500/20', icon: <Truck className="h-3 w-3" /> },
-      delivered: { className: 'bg-green-500/10 text-green-600 border-green-500/20', icon: <CheckCircle className="h-3 w-3" /> },
-      cancelled: { className: 'bg-red-500/10 text-red-600 border-red-500/20', icon: null },
+      pending: { className: 'bg-warning/10 text-warning border-warning/20', icon: <Clock className="h-3 w-3" /> },
+      confirmed: { className: 'bg-primary/10 text-primary border-primary/20', icon: <CheckCircle className="h-3 w-3" /> },
+      packed: { className: 'bg-accent/10 text-accent-foreground border-accent/20', icon: <Package className="h-3 w-3" /> },
+      out_for_delivery: { className: 'bg-warning/10 text-warning border-warning/20', icon: <Truck className="h-3 w-3" /> },
+      delivered: { className: 'bg-success/10 text-success border-success/20', icon: <CheckCircle className="h-3 w-3" /> },
+      cancelled: { className: 'bg-destructive/10 text-destructive border-destructive/20', icon: null },
     };
     const variant = variants[status] || { className: 'bg-muted', icon: null };
     return (
@@ -151,7 +151,7 @@ const OnlineOrders = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <Clock className="h-4 w-4 text-yellow-500" />
+              <Clock className="h-4 w-4 text-warning" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{orderCounts.pending}</div>
@@ -160,7 +160,7 @@ const OnlineOrders = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Packed</CardTitle>
-              <Package className="h-4 w-4 text-purple-500" />
+              <Package className="h-4 w-4 text-accent" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{orderCounts.packed}</div>
@@ -169,7 +169,7 @@ const OnlineOrders = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Out for Delivery</CardTitle>
-              <Truck className="h-4 w-4 text-orange-500" />
+              <Truck className="h-4 w-4 text-warning" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{orderCounts.out_for_delivery}</div>
@@ -178,7 +178,7 @@ const OnlineOrders = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Delivered</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-500" />
+              <CheckCircle className="h-4 w-4 text-success" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{orderCounts.delivered}</div>

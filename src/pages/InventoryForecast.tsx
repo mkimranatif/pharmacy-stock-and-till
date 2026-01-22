@@ -134,18 +134,18 @@ const InventoryForecast = () => {
   const getStockoutBadge = (days: number | null) => {
     if (days === null) return <Badge variant="secondary">No Sales</Badge>;
     if (days <= 7) return <Badge variant="destructive">Critical ({days}d)</Badge>;
-    if (days <= 30) return <Badge className="bg-amber-500">Warning ({days}d)</Badge>;
+    if (days <= 30) return <Badge className="bg-warning text-warning-foreground">Warning ({days}d)</Badge>;
     return <Badge variant="secondary">{days}d</Badge>;
   };
 
   const getVelocityBadge = (velocity: string) => {
     switch (velocity) {
       case 'fast':
-        return <Badge className="bg-green-500"><TrendingUp className="h-3 w-3 mr-1" />Fast</Badge>;
+        return <Badge className="bg-success text-success-foreground"><TrendingUp className="h-3 w-3 mr-1" />Fast</Badge>;
       case 'medium':
         return <Badge variant="secondary">Medium</Badge>;
       case 'slow':
-        return <Badge className="bg-blue-500"><TrendingDown className="h-3 w-3 mr-1" />Slow</Badge>;
+        return <Badge className="bg-primary text-primary-foreground"><TrendingDown className="h-3 w-3 mr-1" />Slow</Badge>;
       default:
         return null;
     }
@@ -184,41 +184,41 @@ const InventoryForecast = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-amber-500/50 bg-amber-500/5">
+          <Card className="border-warning/50 bg-warning/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-amber-500" />
+                <Calendar className="h-4 w-4 text-warning" />
                 Needs Attention
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-500">{warningItems.length}</div>
+              <div className="text-2xl font-bold text-warning">{warningItems.length}</div>
               <p className="text-xs text-muted-foreground">Items running out in 30 days</p>
             </CardContent>
           </Card>
 
-          <Card className="border-green-500/50 bg-green-500/5">
+          <Card className="border-success/50 bg-success/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-green-500" />
+                <TrendingUp className="h-4 w-4 text-success" />
                 Fast Moving
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-500">{fastMoving.length}</div>
+              <div className="text-2xl font-bold text-success">{fastMoving.length}</div>
               <p className="text-xs text-muted-foreground">High demand items</p>
             </CardContent>
           </Card>
 
-          <Card className="border-blue-500/50 bg-blue-500/5">
+          <Card className="border-primary/50 bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <TrendingDown className="h-4 w-4 text-blue-500" />
+                <TrendingDown className="h-4 w-4 text-primary" />
                 Slow Moving
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-500">{slowMoving.length}</div>
+              <div className="text-2xl font-bold text-primary">{slowMoving.length}</div>
               <p className="text-xs text-muted-foreground">Consider promotions</p>
             </CardContent>
           </Card>
@@ -267,7 +267,7 @@ const InventoryForecast = () => {
                         </TableCell>
                         <TableCell className="text-right">
                           {forecast.seasonal_factor > 1 ? (
-                            <span className="text-amber-500">×{forecast.seasonal_factor}</span>
+                            <span className="text-warning">×{forecast.seasonal_factor}</span>
                           ) : (
                             <span className="text-muted-foreground">Normal</span>
                           )}
