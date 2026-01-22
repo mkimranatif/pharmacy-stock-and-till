@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle, Camera } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, Receipt, Loader2, Barcode, DollarSign, Wallet, AlertTriangle, Camera, Gift } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -15,6 +15,8 @@ import PaymentDialog from '@/components/PaymentDialog';
 import POSActionsDialog from '@/components/POSActionsDialog';
 import CashDrawerDialog from '@/components/CashDrawerDialog';
 import BarcodeScanner from '@/components/BarcodeScanner';
+import LoyaltyRedemption from '@/components/LoyaltyRedemption';
+import { formatCurrency, CURRENCY_SYMBOL } from '@/lib/currency';
 
 interface Medicine {
   id: string;
@@ -82,6 +84,7 @@ const POS = () => {
   const [cashDrawerMode, setCashDrawerMode] = useState<'open' | 'close'>('open');
   const [hasOpenDrawer, setHasOpenDrawer] = useState(false);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [showLoyaltyRedemption, setShowLoyaltyRedemption] = useState(false);
   
   // Drug interaction state
   const [drugInteractions, setDrugInteractions] = useState<DrugInteraction[]>([]);
@@ -91,6 +94,8 @@ const POS = () => {
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
   const [pharmacistDiscountLimit, setPharmacistDiscountLimit] = useState<number>(10);
+  const [loyaltyDiscount, setLoyaltyDiscount] = useState<number>(0);
+  const [loyaltyPointsUsed, setLoyaltyPointsUsed] = useState<number>(0);
 
   useEffect(() => {
     fetchMedicines();
@@ -264,7 +269,12 @@ const POS = () => {
     return discountPercent > maxDiscountPercent;
   })();
 
-  const totalAmount = subtotal - discountAmount;
+  const totalAmount = subtotal - discountAmount - loyaltyDiscount;
+
+  const handleLoyaltyRedeem = (discount: number, pointsUsed: number) => {
+    setLoyaltyDiscount(discount);
+    setLoyaltyPointsUsed(pointsUsed);
+  };
 
   const handleCheckout = () => {
     if (cart.length === 0) {
@@ -334,7 +344,7 @@ const POS = () => {
 
       toast({
         title: 'Sale Complete!',
-        description: `Total: ₹${totalAmount.toFixed(2)}`,
+        description: `Total: ${formatCurrency(totalAmount)}`,
       });
 
       // Clear cart and refresh medicines
@@ -342,6 +352,8 @@ const POS = () => {
       setSelectedCustomer(null);
       setDiscountValue('');
       setDiscountType('fixed');
+      setLoyaltyDiscount(0);
+      setLoyaltyPointsUsed(0);
       fetchMedicines();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -456,7 +468,7 @@ const POS = () => {
                     )}
                     <div className="mt-2 flex w-full items-center justify-between">
                       <span className="text-lg font-bold text-primary">
-                        ₹{Number(med.selling_price).toFixed(2)}
+                        {formatCurrency(Number(med.selling_price))}
                       </span>
                       <Badge variant={med.quantity <= 10 ? 'destructive' : 'secondary'}>
                         {med.quantity} in stock
@@ -479,10 +491,10 @@ const POS = () => {
           </CardHeader>
           <CardContent className="flex flex-1 flex-col p-0">
             {/* Customer Selection - At Top */}
-            <div className="p-3 border-b border-border">
+            <div className="p-3 border-b border-border flex gap-2">
               <Button
                 variant="outline"
-                className="w-full justify-start text-left"
+                className="flex-1 justify-start text-left"
                 onClick={() => setShowCustomerDialog(true)}
               >
                 {selectedCustomer ? (
@@ -490,14 +502,24 @@ const POS = () => {
                     👤 {selectedCustomer.name}
                     {(selectedCustomer.due_balance ?? 0) > 0 && (
                       <span className="ml-2 text-xs text-warning">
-                        (₹{Number(selectedCustomer.due_balance).toFixed(0)} due)
+                        ({formatCurrency(Number(selectedCustomer.due_balance))} due)
                       </span>
                     )}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">Select Customer (Optional)</span>
+                  <span className="text-muted-foreground">Select Customer</span>
                 )}
               </Button>
+              {selectedCustomer && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setShowLoyaltyRedemption(true)}
+                  title="Redeem Loyalty Points"
+                >
+                  <Gift className="h-4 w-4 text-primary" />
+                </Button>
+              )}
             </div>
 
             {/* Drug Interaction Warning */}
@@ -548,7 +570,7 @@ const POS = () => {
                             {item.medicine.name}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            ₹{Number(item.medicine.selling_price).toFixed(2)} × {item.quantity}
+                            {formatCurrency(Number(item.medicine.selling_price))} × {item.quantity}
                           </p>
                         </div>
                         <div className="flex items-center gap-1">
@@ -597,7 +619,7 @@ const POS = () => {
               {/* Subtotal */}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="font-medium">₹{subtotal.toFixed(2)}</span>
+                <span className="font-medium">{formatCurrency(subtotal)}</span>
               </div>
 
               {/* Discount */}
@@ -622,7 +644,7 @@ const POS = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="fixed">₹</SelectItem>
+                      <SelectItem value="fixed">{CURRENCY_SYMBOL}</SelectItem>
                       <SelectItem value="percent">%</SelectItem>
                     </SelectContent>
                   </Select>
@@ -634,16 +656,27 @@ const POS = () => {
                 )}
                 {discountAmount > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Discount: -₹{discountAmount.toFixed(2)}
+                    Discount: -{formatCurrency(discountAmount)}
                   </p>
                 )}
               </div>
+
+              {/* Loyalty Discount */}
+              {loyaltyDiscount > 0 && (
+                <div className="flex items-center justify-between text-sm text-success">
+                  <span className="flex items-center gap-1">
+                    <Gift className="h-3 w-3" />
+                    Loyalty ({loyaltyPointsUsed} pts)
+                  </span>
+                  <span>-{formatCurrency(loyaltyDiscount)}</span>
+                </div>
+              )}
 
               {/* Total */}
               <div className="flex items-center justify-between">
                 <span className="text-lg font-medium text-foreground">Total</span>
                 <span className="font-display text-2xl font-bold text-primary">
-                  ₹{totalAmount.toFixed(2)}
+                  {formatCurrency(totalAmount)}
                 </span>
               </div>
               <Button
@@ -719,6 +752,14 @@ const POS = () => {
             toast({ title: 'Not Found', description: `No medicine found with barcode: ${barcode}`, variant: 'destructive' });
           }
         }}
+      />
+
+      <LoyaltyRedemption
+        open={showLoyaltyRedemption}
+        onOpenChange={setShowLoyaltyRedemption}
+        customer={selectedCustomer}
+        cartTotal={subtotal - discountAmount}
+        onRedeem={handleLoyaltyRedeem}
       />
     </DashboardLayout>
   );

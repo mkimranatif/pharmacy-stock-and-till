@@ -1,4 +1,4 @@
-import { ReactNode, useState, useEffect } from 'react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   LayoutDashboard,
   Package,
@@ -50,6 +51,11 @@ interface Notification {
   medicineName: string;
 }
 
+interface PharmacySettings {
+  name: string;
+  logo: string | null;
+}
+
 interface DashboardLayoutProps {
   children: ReactNode;
 }
@@ -60,6 +66,46 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [pharmacySettings, setPharmacySettings] = useState<PharmacySettings>({ name: 'A - Pharma', logo: null });
+  const navRef = useRef<HTMLDivElement>(null);
+  const activeItemRef = useRef<HTMLAnchorElement>(null);
+
+  // Scroll to active nav item when route changes
+  useEffect(() => {
+    if (activeItemRef.current && navRef.current) {
+      const navRect = navRef.current.getBoundingClientRect();
+      const itemRect = activeItemRef.current.getBoundingClientRect();
+      
+      // Only scroll if item is not visible
+      if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
+        activeItemRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const fetchPharmacySettings = async () => {
+      const { data } = await supabase
+        .from('system_settings')
+        .select('key, value')
+        .in('key', ['pharmacy_name', 'pharmacy_logo']);
+      
+      if (data) {
+        const settings: PharmacySettings = { name: 'A - Pharma', logo: null };
+        data.forEach((s) => {
+          if (s.key === 'pharmacy_name' && s.value) {
+            settings.name = typeof s.value === 'string' ? s.value : String(s.value);
+          }
+          if (s.key === 'pharmacy_logo' && s.value) {
+            settings.logo = typeof s.value === 'string' ? s.value : null;
+          }
+        });
+        setPharmacySettings(settings);
+      }
+    };
+
+    fetchPharmacySettings();
+  }, []);
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -171,24 +217,31 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary">
-              <Pill className="h-5 w-5 text-sidebar-primary-foreground" />
-            </div>
+            <Avatar className="h-10 w-10">
+              {pharmacySettings.logo ? (
+                <AvatarImage src={pharmacySettings.logo} alt="Pharmacy Logo" />
+              ) : (
+                <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
+                  <Pill className="h-5 w-5" />
+                </AvatarFallback>
+              )}
+            </Avatar>
             <div>
               <h1 className="font-display text-lg font-bold text-sidebar-foreground">
-                PharmaCare
+                {pharmacySettings.name}
               </h1>
               <p className="text-xs text-sidebar-foreground/60">Management System</p>
             </div>
           </div>
 
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          <nav ref={navRef} className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navigation.map((item) => {
               const isActive = location.pathname === item.href;
               return (
                 <Link
                   key={item.name}
                   to={item.href}
+                  ref={isActive ? activeItemRef : undefined}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all',

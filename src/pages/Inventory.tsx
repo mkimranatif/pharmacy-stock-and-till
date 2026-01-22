@@ -39,6 +39,8 @@ import { Plus, Search, Package, Loader2, MoreHorizontal, Pencil, Trash2 } from '
 import { Badge } from '@/components/ui/badge';
 import EditMedicineDialog from '@/components/EditMedicineDialog';
 import DeleteMedicineDialog from '@/components/DeleteMedicineDialog';
+import BulkMedicineImport from '@/components/BulkMedicineImport';
+import { formatCurrency } from '@/lib/currency';
 
 interface Medicine {
   id: string;
@@ -216,6 +218,8 @@ const Inventory = () => {
           </div>
           {role === 'admin' && (
             <div className="flex gap-2">
+              <BulkMedicineImport onImportComplete={fetchData} />
+              
               <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline">
@@ -314,7 +318,7 @@ const Inventory = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Purchase Price (₹) *</Label>
+                        <Label>Purchase Price (৳) *</Label>
                         <Input
                           type="number"
                           min="0"
@@ -326,7 +330,7 @@ const Inventory = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Selling Price (₹) *</Label>
+                        <Label>Selling Price (৳) *</Label>
                         <Input
                           type="number"
                           min="0"
@@ -404,7 +408,7 @@ const Inventory = () => {
                       <TableHead>Barcode</TableHead>
                       <TableHead>Category</TableHead>
                       <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Price (₹)</TableHead>
+                      <TableHead className="text-right">Price (৳)</TableHead>
                       <TableHead>Expiry</TableHead>
                       <TableHead>Status</TableHead>
                       {role === 'admin' && <TableHead className="text-right">Actions</TableHead>}
@@ -418,7 +422,7 @@ const Inventory = () => {
                         <TableCell className="text-muted-foreground">{med.barcode || '-'}</TableCell>
                         <TableCell>{med.categories?.name || '-'}</TableCell>
                         <TableCell className="text-right">{med.quantity}</TableCell>
-                        <TableCell className="text-right">{Number(med.selling_price).toFixed(2)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(Number(med.selling_price))}</TableCell>
                         <TableCell>{new Date(med.expiry_date).toLocaleDateString()}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
