@@ -167,11 +167,11 @@ const Analytics = () => {
   const getVelocityBadge = (velocity: string) => {
     switch (velocity) {
       case 'fast':
-        return <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Fast Moving</Badge>;
+        return <Badge className="bg-success/10 text-success border-success/20">Fast Moving</Badge>;
       case 'slow':
-        return <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20">Slow Moving</Badge>;
+        return <Badge className="bg-warning/10 text-warning border-warning/20">Slow Moving</Badge>;
       case 'dead':
-        return <Badge className="bg-red-500/10 text-red-600 border-red-500/20">Dead Stock</Badge>;
+        return <Badge className="bg-destructive/10 text-destructive border-destructive/20">Dead Stock</Badge>;
       default:
         return null;
     }
@@ -197,7 +197,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Fast Moving Items</CardTitle>
-              <TrendingUp className="h-4 w-4 text-green-500" />
+              <TrendingUp className="h-4 w-4 text-success" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{fastMoving.length}</div>
@@ -207,7 +207,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Slow Moving Items</CardTitle>
-              <TrendingDown className="h-4 w-4 text-yellow-500" />
+              <TrendingDown className="h-4 w-4 text-warning" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{slowMoving.length}</div>
@@ -217,7 +217,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Dead Stock Items</CardTitle>
-              <AlertCircle className="h-4 w-4 text-red-500" />
+              <AlertCircle className="h-4 w-4 text-destructive" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{deadStock.length}</div>
@@ -227,7 +227,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Dead Stock Value</CardTitle>
-              <DollarSign className="h-4 w-4 text-red-500" />
+              <DollarSign className="h-4 w-4 text-destructive" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">${totalDeadStockValue.toFixed(2)}</div>
@@ -247,7 +247,7 @@ const Analytics = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-green-500" />
+                    <TrendingUp className="h-5 w-5 text-success" />
                     Fast Moving Items
                   </CardTitle>
                 </CardHeader>
@@ -286,7 +286,7 @@ const Analytics = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <TrendingDown className="h-5 w-5 text-yellow-500" />
+                    <TrendingDown className="h-5 w-5 text-warning" />
                     Slow/Dead Stock
                   </CardTitle>
                 </CardHeader>
@@ -377,7 +377,7 @@ const Analytics = () => {
                           <TableCell>{mfg.units_sold}</TableCell>
                           <TableCell>${mfg.total_revenue.toFixed(2)}</TableCell>
                           <TableCell>${mfg.total_cost.toFixed(2)}</TableCell>
-                          <TableCell className={mfg.profit >= 0 ? 'text-green-600' : 'text-red-600'}>
+                          <TableCell className={mfg.profit >= 0 ? 'text-success' : 'text-destructive'}>
                             ${mfg.profit.toFixed(2)}
                           </TableCell>
                           <TableCell>

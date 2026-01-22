@@ -121,12 +121,12 @@ const CustomerDues = () => {
           <Card className="border-amber-500/50 bg-amber-500/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-amber-500" />
+                <DollarSign className="h-4 w-4 text-warning" />
                 Total Outstanding
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-500">₹{totalDue.toFixed(2)}</div>
+              <div className="text-2xl font-bold text-warning">₹{totalDue.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground">Pending collection</p>
             </CardContent>
           </Card>
@@ -209,7 +209,7 @@ const CustomerDues = () => {
                           ) : '-'}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Badge variant="outline" className="text-amber-600 border-amber-500">
+                          <Badge variant="outline" className="text-warning border-warning">
                             ₹{Number(customer.due_balance).toFixed(2)}
                           </Badge>
                         </TableCell>
@@ -248,7 +248,7 @@ const CustomerDues = () => {
                   {selectedCustomer.phone && (
                     <p className="text-sm text-muted-foreground">{selectedCustomer.phone}</p>
                   )}
-                  <p className="text-lg font-bold text-amber-600 mt-2">
+                  <p className="text-lg font-bold text-warning mt-2">
                     Due: ₹{Number(selectedCustomer.due_balance).toFixed(2)}
                   </p>
                 </div>

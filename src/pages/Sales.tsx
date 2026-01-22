@@ -368,7 +368,7 @@ const Sales = () => {
                         <TableCell>{sale.profiles?.full_name || 'Unknown'}</TableCell>
                         <TableCell className="text-right">
                           {sale.discount_amount && Number(sale.discount_amount) > 0 ? (
-                            <span className="text-green-600">
+                            <span className="text-success">
                               -₹{Number(sale.discount_amount).toFixed(2)}
                             </span>
                           ) : (
