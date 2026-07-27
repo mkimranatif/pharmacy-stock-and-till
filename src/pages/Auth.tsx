@@ -29,6 +29,7 @@ const Auth = () => {
   const [showForgot, setShowForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetSent, setResetSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
     if (!loading && user) {
@@ -36,9 +37,13 @@ const Auth = () => {
     }
   }, [user, loading, navigate]);
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((c) => (c > 0 ? c - 1 : 0)), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
+  const sendResetEmail = async (isResend = false) => {
     try {
       emailSchema.parse(resetEmail);
     } catch (err) {
@@ -60,11 +65,18 @@ const Auth = () => {
     }
 
     setResetSent(true);
+    setCooldown(60);
     toast({
-      title: 'Check your inbox',
+      title: isResend ? 'Email resent' : 'Check your inbox',
       description: 'If an account exists for that email, a reset link is on its way.',
     });
   };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendResetEmail(false);
+  };
+
 
 
   const handleLogin = async (e: React.FormEvent) => {
