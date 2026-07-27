@@ -551,18 +551,18 @@ const POS = () => {
               </div>
             )}
             {/* Cart Items */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto p-3">
               {cart.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <Receipt className="mb-2 h-10 w-10 text-muted-foreground/50" />
                   <p className="text-sm text-muted-foreground">Cart is empty</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {cart.map((item) => (
                     <div
                       key={item.medicine.id}
-                      className="rounded-lg border border-border bg-background p-3 space-y-2"
+                      className="rounded-lg border border-border bg-background p-2 space-y-1.5"
                     >
                       <div className="flex items-center gap-3">
                         <div className="flex-1 min-w-0">
@@ -615,7 +615,7 @@ const POS = () => {
             </div>
 
             {/* Checkout Section */}
-            <div className="border-t border-border p-4 space-y-3">
+            <div className="border-t border-border p-3 space-y-2">
               {/* Subtotal */}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
@@ -624,23 +624,20 @@ const POS = () => {
 
               {/* Discount */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-foreground">Discount</label>
-                  <span className="text-xs text-muted-foreground">
-                    Max: {maxDiscountPercent}%
-                  </span>
-                </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  <label className="whitespace-nowrap text-sm font-medium text-foreground">
+                    Discount
+                  </label>
                   <Input
                     type="number"
                     min="0"
                     placeholder="0"
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}
-                    className={`flex-1 ${isDiscountExceeded ? 'border-amber-500' : ''}`}
+                    className={`h-9 flex-1 ${isDiscountExceeded ? 'border-amber-500' : ''}`}
                   />
                   <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}>
-                    <SelectTrigger className="w-20">
+                    <SelectTrigger className="h-9 w-16">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -656,10 +653,11 @@ const POS = () => {
                 )}
                 {discountAmount > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Discount: -{formatCurrency(discountAmount)}
+                    Discount: -{formatCurrency(discountAmount)} · Max {maxDiscountPercent}%
                   </p>
                 )}
               </div>
+
 
               {/* Loyalty Discount */}
               {loyaltyDiscount > 0 && (
