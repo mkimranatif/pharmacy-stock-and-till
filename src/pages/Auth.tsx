@@ -179,6 +179,17 @@ const Auth = () => {
                     a password reset link has been sent. The link expires shortly, so use it soon.
                   </p>
                   <Button
+                    className="w-full"
+                    disabled={isSubmitting || cooldown > 0}
+                    onClick={() => sendResetEmail(true)}
+                  >
+                    {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {cooldown > 0 ? `Resend email in ${cooldown}s` : 'Resend email'}
+                  </Button>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Didn't get it? Check your spam folder before resending.
+                  </p>
+                  <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => {
@@ -188,6 +199,7 @@ const Auth = () => {
                   >
                     Back to login
                   </Button>
+
                 </div>
               ) : (
                 <form onSubmit={handleForgotPassword} className="space-y-4">
