@@ -29,6 +29,7 @@ const Auth = () => {
   const [showForgot, setShowForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetSent, setResetSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
     if (!loading && user) {
@@ -36,9 +37,13 @@ const Auth = () => {
     }
   }, [user, loading, navigate]);
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((c) => (c > 0 ? c - 1 : 0)), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
+  const sendResetEmail = async (isResend = false) => {
     try {
       emailSchema.parse(resetEmail);
     } catch (err) {
@@ -60,11 +65,18 @@ const Auth = () => {
     }
 
     setResetSent(true);
+    setCooldown(60);
     toast({
-      title: 'Check your inbox',
+      title: isResend ? 'Email resent' : 'Check your inbox',
       description: 'If an account exists for that email, a reset link is on its way.',
     });
   };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendResetEmail(false);
+  };
+
 
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -167,6 +179,17 @@ const Auth = () => {
                     a password reset link has been sent. The link expires shortly, so use it soon.
                   </p>
                   <Button
+                    className="w-full"
+                    disabled={isSubmitting || cooldown > 0}
+                    onClick={() => sendResetEmail(true)}
+                  >
+                    {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {cooldown > 0 ? `Resend email in ${cooldown}s` : 'Resend email'}
+                  </Button>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Didn't get it? Check your spam folder before resending.
+                  </p>
+                  <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => {
@@ -176,6 +199,7 @@ const Auth = () => {
                   >
                     Back to login
                   </Button>
+
                 </div>
               ) : (
                 <form onSubmit={handleForgotPassword} className="space-y-4">
