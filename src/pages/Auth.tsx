@@ -261,7 +261,19 @@ const Auth = () => {
                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Sign In
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetEmail(loginEmail);
+                      setResetSent(false);
+                      setShowForgot(true);
+                    }}
+                    className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    Forgot your password?
+                  </button>
                 </form>
+
               </TabsContent>
 
               <TabsContent value="signup" className="mt-0">
