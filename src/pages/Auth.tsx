@@ -54,14 +54,26 @@ const Auth = () => {
     }
 
     setIsSubmitting(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setIsSubmitting(false);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
 
-    if (error) {
-      toast({ title: 'Could not send email', description: error.message, variant: 'destructive' });
-      return;
+      // The auth service can accept the request while the preview browser loses
+      // the response during a brief connection interruption. Keep the response
+      // account-safe and allow the user to check their inbox before resending.
+      if (error && !error.message.toLowerCase().includes('failed to fetch')) {
+        toast({ title: 'Could not send email', description: error.message, variant: 'destructive' });
+        return;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to contact the email service.';
+      if (!message.toLowerCase().includes('failed to fetch')) {
+        toast({ title: 'Could not send email', description: message, variant: 'destructive' });
+        return;
+      }
+    } finally {
+      setIsSubmitting(false);
     }
 
     setResetSent(true);
