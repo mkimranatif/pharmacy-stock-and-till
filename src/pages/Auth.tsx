@@ -59,19 +59,20 @@ const Auth = () => {
         redirectTo: `${window.location.origin}/reset-password`,
       });
 
-      // The auth service can accept the request while the preview browser loses
-      // the response during a brief connection interruption. Keep the response
-      // account-safe and allow the user to check their inbox before resending.
-      if (error && !error.message.toLowerCase().includes('failed to fetch')) {
-        toast({ title: 'Could not send email', description: error.message, variant: 'destructive' });
+      if (error) {
+        const description = error.message.toLowerCase().includes('failed to fetch')
+          ? 'We could not confirm the reset request because the connection to the sign-in service failed. Please try again.'
+          : error.message;
+        toast({ title: 'Could not send email', description, variant: 'destructive' });
         return;
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to contact the email service.';
-      if (!message.toLowerCase().includes('failed to fetch')) {
-        toast({ title: 'Could not send email', description: message, variant: 'destructive' });
-        return;
-      }
+      const description = message.toLowerCase().includes('failed to fetch')
+        ? 'We could not confirm the reset request because the connection to the sign-in service failed. Please try again.'
+        : message;
+      toast({ title: 'Could not send email', description, variant: 'destructive' });
+      return;
     } finally {
       setIsSubmitting(false);
     }
