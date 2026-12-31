@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           closing_balance?: number | null
@@ -62,6 +63,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -85,6 +87,7 @@ export type Database = {
           transaction_type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -119,6 +122,7 @@ export type Database = {
           total_refund: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -169,6 +173,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -201,6 +206,7 @@ export type Database = {
           recommendation: string | null
           severity: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -234,6 +240,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -273,6 +280,7 @@ export type Database = {
           recommended_reorder_qty: number | null
           seasonal_factor: number | null
         }
+        ComputedFields: never
         Insert: {
           avg_daily_sales?: number | null
           created_at?: string
@@ -308,6 +316,7 @@ export type Database = {
           tier: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -344,6 +353,7 @@ export type Database = {
           reference_id: string | null
           transaction_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -383,6 +393,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           contact_person?: string | null
@@ -421,6 +432,7 @@ export type Database = {
           selling_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           batch_number: string
@@ -484,6 +496,7 @@ export type Database = {
           user_id: string | null
           witness_name: string | null
         }
+        ComputedFields: never
         Insert: {
           balance_after: number
           created_at?: string
@@ -534,6 +547,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medicine_id?: string | null
@@ -587,6 +601,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_address?: string | null
@@ -639,6 +654,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -665,6 +681,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medicine_id?: string | null
@@ -710,6 +727,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medicine_id?: string | null
@@ -757,6 +775,7 @@ export type Database = {
           user_id: string | null
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -808,6 +827,7 @@ export type Database = {
           user_id: string | null
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -853,6 +873,7 @@ export type Database = {
           sent_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -904,6 +925,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medicine_id?: string | null
@@ -950,6 +972,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           dosage_instructions?: string | null
           id?: string
@@ -1003,6 +1026,7 @@ export type Database = {
           total_amount: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number | null
           change_given?: number | null
@@ -1056,6 +1080,7 @@ export type Database = {
           sender_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           api_key?: string | null
           created_at?: string
@@ -1095,6 +1120,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           break_minutes?: number | null
           created_at?: string
@@ -1128,15 +1154,16 @@ export type Database = {
           id: string
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
           id?: string
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -1144,7 +1171,7 @@ export type Database = {
           id?: string
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1155,6 +1182,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1180,6 +1208,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           contact_person?: string | null
@@ -1218,6 +1247,7 @@ export type Database = {
           webhook_url: string | null
           welcome_message: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key?: string | null
           business_phone?: string | null
